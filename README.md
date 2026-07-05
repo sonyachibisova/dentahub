@@ -1,56 +1,119 @@
-# Welcome to your Expo app 👋
+# SMILES 🦷
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+> Мобильное приложение, где пациент фотографирует проблему с зубами, **ИИ** разбирает снимок и предлагает план лечения, а клиники и врачи **соревнуются за пациента ценовыми предложениями** — как обратный аукцион для стоматологии.
 
-## Get started
+![Демо SMILES](docs/demo.gif)
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## Проблема
 
-2. Start the app
+Выбор стоматологии — это стресс и непрозрачность: пациент не понимает, что у него за проблема, сколько это стоит и куда идти. Цены не сравнить заранее, при острой боли непонятно, кто примет сегодня, а «средний чек» узнаёшь только в кресле. Клиникам, в свою очередь, тяжело находить пациентов с уже понятным запросом.
 
-   ```bash
-   npx expo start
-   ```
+## Решение
 
-In the output, you'll find options to open the app in a
+SMILES переворачивает воронку: **пациент публикует заявку, а не ищет клинику**. Пользователь выбирает жалобу, загружает фото — ИИ формирует предварительный разбор (находки, вероятные манипуляции, сложность), и по нему создаётся обезличенный лот. Врачи и клиники видят ленту заявок и делают предложения; пациент сравнивает их с анонимным ценовым ориентиром (медианой) и выбирает. Отдельный сценарий острой боли ведёт к врачам, готовым принять сегодня.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## 📸 Скриншоты
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+| Главная | Страница клиента | Карточка здоровья |
+|---|---|---|
+| ![Главная](docs/main.png) | ![Страница клиента](docs/patient_home.png) | ![Карточка здоровья](docs/my_health.png) |
 
-## Get a fresh project
+| ИИ-оценка фото зубов | Страница врача | Предложения от стоматологов |
+|---|---|---|
+| ![ИИ-оценка](docs/rate.png) | ![Страница врача](docs/doctor_page.png) | ![Предложения](docs/tender.png) |
 
-When you're ready, run:
+## Возможности
 
-```bash
-npm run reset-project
+- **ИИ-разбор фото** — пользователь выбирает жалобу и прикладывает снимки, нейросеть возвращает находки с уверенностью, список вероятных манипуляций и оценку сложности. Есть mock-режим, чтобы разбор не падал при недоступности ИИ.
+- **Заявки-тендеры** — по разбору создаётся обезличенный лот; клиники и врачи делают предложения, пациент видит анонимный **медианный ценовой ориентир** и число откликов.
+- **Сценарий острой боли** — быстрый путь к врачам, готовым принять сегодня.
+- **Карта клиник** — список и схематичная карта с расстоянием, ETA, рейтингом, загруженностью и наличием парковки.
+- **Профили врачей** — специализации, срочный приём, детальная карточка.
+- **Расписание** — недельная сетка приёмов с линией «сейчас» и добавлением слотов.
+- **Три роли в одном интерфейсе** — пациент (мята), врач/клиника (лайм), поставщик (лаванда) с единой дизайн-системой на токенах.
+
+## Стек
+
+| Слой | Технологии |
+|---|---|
+| **Мобильное приложение** | Expo (SDK 54), React Native 0.81, TypeScript, Expo Router (file-based routing) |
+| **UI** | нативные компоненты RN, `react-native-svg`, `expo-linear-gradient`, `lucide-react-native`, дизайн-токены |
+| **ИИ** | Supabase Edge Function (Deno) + Go-прокси → AITunnel; ключ ИИ остаётся на сервере |
+| **Backend (Go)** | Go 1.22, только стандартная библиотека (`net/http`, `encoding/json`), роутинг на `http.ServeMux` |
+| **Данные** | демо-данные в памяти за интерфейсом доступа (легко переключить на Postgres / Supabase) |
+| **Тесты** | юнит- и HTTP-тесты бэкенда (`net/http/httptest`) |
+
+## Архитектура
+
+Мобильный клиент общается с бэкендом по HTTP/JSON. Каталог (клиники, врачи, тендеры) на старте читается из локальных данных, а ИИ-анализ уходит на сервер, чтобы ключ модели не попадал на клиент. Форматы JSON на бэкенде совпадают с TypeScript-типами фронтенда, поэтому источник данных можно переключить без правок UI.
+
+```
+Мобильное приложение (Expo / React Native, Expo Router)
+        │  HTTP / JSON
+        ▼
+Backend на Go (net/http, ServeMux)
+  handlers/   маршруты, CORS, JSON-ответы
+  data/       демо-данные в памяти + выборки (медиана цены)
+  models/     Clinic, Doctor, Lot, Offer ...
+        │  POST /analyze (прокси)
+        ▼
+   AITunnel (нейросеть)  ← также доступен через Supabase Edge Function
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## API
 
-### Other setup steps
+Ответы — JSON. Сервер поднимается на `:8080`.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/health` | Проверка живости сервиса |
+| GET | `/clinics` | Список клиник для карты |
+| GET | `/doctors` | Профили врачей |
+| GET | `/doctors/urgent` | Врачи для срочного приёма |
+| GET | `/doctors/{id}` | Профиль врача по id |
+| GET | `/complaints` | Каталог жалоб пациента |
+| GET | `/tenders` | Лоты; фильтр `?city=Казань` |
+| GET | `/tenders/{id}` | Лот по id |
+| GET | `/tenders/{id}/offers` | Предложения + медианный ориентир |
+| POST | `/analyze` | ИИ-анализ фото (прокси в AITunnel) |
 
-## Learn more
+## Быстрый старт
 
-To learn more about developing your project with Expo, look at the following resources:
+Мобильное приложение (нужен Node и Expo):
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npm install
+npx expo start        # затем откройте в Expo Go / симуляторе / web
+```
 
-## Join the community
+Backend на Go (нужен Go 1.22+):
 
-Join our community of developers creating universal apps.
+```bash
+cd backend-go
+export AITUNNEL_API_KEY=ваш_ключ   # без него /analyze вернёт ошибку, остальное работает
+go run ./cmd/server                # поднимет сервер на :8080
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Структура проекта
+
+```
+src/
+├── app/            экраны и маршруты (Expo Router)
+├── features/       доменная логика: request (ИИ), tender, clinics, doctors, schedule ...
+├── components/     переиспользуемые UI-компоненты
+├── theme/          дизайн-токены и шрифты
+└── lib/            клиент ИИ (ai.ts)
+backend-go/
+├── cmd/server/     точка входа HTTP-сервера
+└── internal/
+    ├── models/     доменные модели
+    ├── data/       демо-данные в памяти + выборки
+    └── handlers/   роутинг, хендлеры, middleware, тесты
+supabase/functions/analyze/   Edge Function (Deno) для ИИ-анализа
+```
+
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).
