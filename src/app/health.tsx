@@ -1,6 +1,9 @@
+import { useRouter } from 'expo-router';
+import { Bell, Check, Clock3, Sparkle } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
+import { PillButton, ScreenHeader, SectionTitle } from '@/components/smiles/ui';
 import {
   ACTIVE_TREATMENT,
   HISTORY,
@@ -8,29 +11,31 @@ import {
   REMINDERS,
 } from '@/features/retention/retention';
 import { useBackTo } from '@/hooks/useBackTo';
+import { fonts } from '@/theme/fonts';
 import { tokens } from '@/theme/tokens';
 
 export default function HealthScreen() {
+  const router = useRouter();
   const goBack = useBackTo('/patient');
-  const doneStages = ACTIVE_TREATMENT.stages.filter((s) => s.done).length;
-  const progress = doneStages / ACTIVE_TREATMENT.stages.length;
+  const stages = ACTIVE_TREATMENT.stages;
+  const doneCount = stages.filter((s) => s.done).length;
+  const loyaltyPct = (LOYALTY.points / (LOYALTY.points + LOYALTY.toNextTier)) * 100;
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScreenHeader title="Моё здоровье" onBack={goBack} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={goBack} hitSlop={12}>
-          <Text style={styles.back}>‹ Назад</Text>
-        </Pressable>
-        <Text style={styles.title}>Моё здоровье</Text>
-
         {/* Лояльность */}
-        <View style={styles.loyaltyCard}>
+        <View style={styles.loyalty}>
           <View style={styles.loyaltyHead}>
-            <Text style={styles.loyaltyTier}>⭐ {LOYALTY.tier}</Text>
-            <Text style={styles.loyaltyPoints}>{LOYALTY.points} баллов</Text>
+            <View style={styles.tierBadge}>
+              <Sparkle size={16} color={tokens.color.white} />
+              <Text style={styles.tierText}>{LOYALTY.tier}</Text>
+            </View>
+            <Text style={styles.points}>{LOYALTY.points} баллов</Text>
           </View>
-          <View style={styles.barTrack}>
-            <View style={[styles.barFill, { width: `${(LOYALTY.points / (LOYALTY.points + LOYALTY.toNextTier)) * 100}%` }]} />
+          <View style={styles.loyaltyTrack}>
+            <View style={[styles.loyaltyFill, { width: `${loyaltyPct}%` }]} />
           </View>
           <Text style={styles.loyaltyNote}>
             До уровня «{LOYALTY.nextTier}» — {LOYALTY.toNextTier} баллов. Баллы начисляются за
@@ -39,101 +44,187 @@ export default function HealthScreen() {
         </View>
 
         {/* Напоминания */}
-        <Text style={styles.section}>Напоминания</Text>
-        {REMINDERS.map((r, i) => (
-          <View key={i} style={styles.reminderCard}>
-            <Text style={styles.reminderIcon}>{r.icon}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.reminderText}>{r.text}</Text>
-              <Text style={styles.reminderDue}>{r.due}</Text>
+        <SectionTitle style={styles.section}>Напоминания</SectionTitle>
+        <View style={styles.stack}>
+          {REMINDERS.map((r, i) => (
+            <View key={i} style={styles.reminder}>
+              <View style={styles.reminderIcon}>
+                <Text style={styles.reminderEmoji}>{r.icon}</Text>
+              </View>
+              <View style={styles.flex1}>
+                <Text style={styles.reminderTitle}>{r.text}</Text>
+                <Text style={styles.reminderSub}>{r.due}</Text>
+              </View>
+              <Pressable onPress={() => router.push('/map')} hitSlop={8}>
+                <Text style={styles.reminderCta}>Записаться</Text>
+              </Pressable>
             </View>
-            <Text style={styles.reminderCta}>Записаться</Text>
-          </View>
-        ))}
+          ))}
+        </View>
 
-        {/* Активное лечение — контроль этапов */}
-        <Text style={styles.section}>Текущее лечение</Text>
-        <View style={styles.card}>
+        {/* Текущее лечение */}
+        <SectionTitle style={styles.section}>Текущее лечение</SectionTitle>
+        <View style={styles.treatCard}>
           <Text style={styles.treatTitle}>{ACTIVE_TREATMENT.title}</Text>
           <Text style={styles.treatClinic}>{ACTIVE_TREATMENT.clinic}</Text>
-          <View style={styles.barTrack}>
-            <View style={[styles.barFill, { width: `${progress * 100}%` }]} />
+          <Text style={styles.treatStage}>
+            Этап {doneCount} из {stages.length}
+          </Text>
+          <View style={styles.treatTrack}>
+            <View style={[styles.treatFill, { width: `${(doneCount / stages.length) * 100}%` }]} />
           </View>
-          <Text style={styles.treatProgress}>Этап {doneStages} из {ACTIVE_TREATMENT.stages.length}</Text>
-
           <View style={styles.stages}>
-            {ACTIVE_TREATMENT.stages.map((s, i) => (
+            {stages.map((s, i) => (
               <View key={i} style={styles.stageRow}>
-                <View style={[styles.stageDot, s.done && styles.stageDotDone]}>
-                  {s.done && <Text style={styles.stageCheck}>✓</Text>}
+                <View style={[styles.stageDot, s.done ? styles.stageDotDone : styles.stageDotTodo]}>
+                  {s.done ? (
+                    <Check size={14} color={tokens.color.white} strokeWidth={3} />
+                  ) : (
+                    <Clock3 size={12} color={tokens.color.textMuted} />
+                  )}
                 </View>
-                <Text style={[styles.stageName, s.done && styles.stageNameDone]}>{s.name}</Text>
-                {s.date && <Text style={styles.stageDate}>{s.date}</Text>}
+                <Text style={[styles.stageName, !s.done && styles.stageNameTodo]}>{s.name}</Text>
+                {s.date ? <Text style={styles.stageDate}>{s.date}</Text> : null}
               </View>
             ))}
           </View>
         </View>
 
         {/* История лечения */}
-        <Text style={styles.section}>История лечения</Text>
-        {HISTORY.map((h, i) => (
-          <View key={i} style={styles.historyRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.historyTitle}>{h.title}</Text>
-              <Text style={styles.historyClinic}>{h.clinic}</Text>
+        <SectionTitle style={styles.section}>История лечения</SectionTitle>
+        <View style={styles.historyStack}>
+          {HISTORY.map((h, i) => (
+            <View key={i} style={styles.historyRow}>
+              <View style={styles.flex1}>
+                <Text style={styles.historyTitle}>{h.title}</Text>
+                <Text style={styles.historyClinic}>{h.clinic}</Text>
+              </View>
+              <Text style={styles.historyDate}>{h.date}</Text>
             </View>
-            <Text style={styles.historyDate}>{h.date}</Text>
-          </View>
-        ))}
-      </ScrollView>
+          ))}
+        </View>
 
-      <View style={styles.footer}>
-        <Button label="Настроить уведомления" variant="ghost" onPress={() => {}} />
-      </View>
-    </View>
+        <View style={styles.bellWrap}>
+          <PillButton
+            variant="ghost"
+            label="Настроить уведомления"
+            iconLeft={<Bell size={20} color={tokens.color.text} />}
+            onPress={() => {}}
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.background },
-  content: { padding: tokens.spacing.lg, paddingTop: tokens.spacing.xxl, gap: tokens.spacing.sm },
-  back: { fontSize: tokens.font.sizeMd, color: tokens.color.brand, fontWeight: tokens.font.weightMedium, marginBottom: tokens.spacing.sm },
-  title: { fontSize: tokens.font.sizeXl, fontWeight: tokens.font.weightBold, color: tokens.color.text },
+  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  flex1: { flex: 1 },
 
-  loyaltyCard: { backgroundColor: tokens.color.client, borderRadius: tokens.radius.lg, padding: tokens.spacing.lg, gap: tokens.spacing.sm, marginTop: tokens.spacing.md, ...tokens.shadow.card },
-  loyaltyHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  loyaltyTier: { fontSize: tokens.font.sizeLg, fontWeight: tokens.font.weightBold, color: tokens.color.ink },
-  loyaltyPoints: { fontSize: tokens.font.sizeMd, fontWeight: tokens.font.weightBold, color: tokens.color.ink },
-  loyaltyNote: { fontSize: tokens.font.sizeXs, color: tokens.color.ink, opacity: 0.7, lineHeight: 17 },
+  loyalty: {
+    borderRadius: 28,
+    backgroundColor: tokens.color.client,
+    padding: 20,
+    shadowColor: tokens.color.client,
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 6,
+  },
+  loyaltyHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tierBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  tierText: { fontSize: 14, fontFamily: fonts.extrabold, color: tokens.color.white },
+  points: { fontSize: 24, fontFamily: fonts.extrabold, color: tokens.color.white },
+  loyaltyTrack: {
+    marginTop: 16,
+    height: 10,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    overflow: 'hidden',
+  },
+  loyaltyFill: { height: '100%', borderRadius: 999, backgroundColor: tokens.color.white },
+  loyaltyNote: {
+    marginTop: 12,
+    fontSize: 14,
+    fontFamily: fonts.regular,
+    lineHeight: 20,
+    color: 'rgba(255,255,255,0.92)',
+  },
 
-  section: { fontSize: tokens.font.sizeMd, fontWeight: tokens.font.weightBold, color: tokens.color.text, marginTop: tokens.spacing.lg },
-  card: { backgroundColor: tokens.color.white, borderRadius: tokens.radius.md, padding: tokens.spacing.md, gap: tokens.spacing.sm, ...tokens.shadow.card },
+  section: { marginTop: 24, marginBottom: 12 },
+  stack: { gap: 12 },
 
-  reminderCard: { flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.sm, backgroundColor: tokens.color.clientSoft, borderRadius: tokens.radius.md, padding: tokens.spacing.md },
-  reminderIcon: { fontSize: 22 },
-  reminderText: { fontSize: tokens.font.sizeSm, color: tokens.color.text, fontWeight: tokens.font.weightMedium },
-  reminderDue: { fontSize: tokens.font.sizeXs, color: tokens.color.clientDeep },
-  reminderCta: { fontSize: tokens.font.sizeSm, color: tokens.color.clientDeep, fontWeight: tokens.font.weightBold },
+  reminder: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.white,
+    padding: 16,
+  },
+  reminderIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: tokens.color.warningSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reminderEmoji: { fontSize: 20 },
+  reminderTitle: { fontSize: 15, fontFamily: fonts.bold, color: tokens.color.text, lineHeight: 20 },
+  reminderSub: { fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted, marginTop: 2 },
+  reminderCta: { fontSize: 14, fontFamily: fonts.extrabold, color: tokens.color.info },
 
-  treatTitle: { fontSize: tokens.font.sizeMd, fontWeight: tokens.font.weightBold, color: tokens.color.text },
-  treatClinic: { fontSize: tokens.font.sizeSm, color: tokens.color.textMuted },
-  treatProgress: { fontSize: tokens.font.sizeXs, color: tokens.color.textMuted },
-  barTrack: { height: 8, borderRadius: tokens.radius.pill, backgroundColor: 'rgba(0,0,0,0.1)', overflow: 'hidden' },
-  barFill: { height: '100%', backgroundColor: tokens.color.clientDeep, borderRadius: tokens.radius.pill },
+  treatCard: {
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.white,
+    padding: 20,
+  },
+  treatTitle: { fontSize: 18, fontFamily: fonts.extrabold, color: tokens.color.text },
+  treatClinic: { marginTop: 2, fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted },
+  treatStage: { marginTop: 12, fontSize: 14, fontFamily: fonts.bold, color: tokens.color.textMuted },
+  treatTrack: {
+    marginTop: 4,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: tokens.color.surface,
+    overflow: 'hidden',
+  },
+  treatFill: { height: '100%', borderRadius: 999, backgroundColor: tokens.color.client },
+  stages: { marginTop: 16, gap: 12 },
+  stageRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stageDot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  stageDotDone: { backgroundColor: tokens.color.success },
+  stageDotTodo: { borderWidth: 2, borderColor: tokens.color.border, backgroundColor: tokens.color.white },
+  stageName: { flex: 1, fontSize: 14, fontFamily: fonts.bold, color: tokens.color.text },
+  stageNameTodo: { color: tokens.color.textMuted },
+  stageDate: { fontSize: 12, fontFamily: fonts.semibold, color: tokens.color.textMuted },
 
-  stages: { gap: tokens.spacing.sm, marginTop: tokens.spacing.xs },
-  stageRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.sm },
-  stageDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: tokens.color.border, alignItems: 'center', justifyContent: 'center' },
-  stageDotDone: { backgroundColor: tokens.color.client, borderColor: tokens.color.client },
-  stageCheck: { color: tokens.color.ink, fontSize: 12, fontWeight: tokens.font.weightBold },
-  stageName: { flex: 1, fontSize: tokens.font.sizeSm, color: tokens.color.textMuted },
-  stageNameDone: { color: tokens.color.text, fontWeight: tokens.font.weightMedium },
-  stageDate: { fontSize: tokens.font.sizeXs, color: tokens.color.textMuted },
+  historyStack: { gap: 8 },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 24,
+    backgroundColor: tokens.color.white,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  historyTitle: { fontSize: 15, fontFamily: fonts.bold, color: tokens.color.text },
+  historyClinic: { marginTop: 2, fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted },
+  historyDate: { fontSize: 12, fontFamily: fonts.semibold, color: tokens.color.textMuted },
 
-  historyRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: tokens.color.surface, borderRadius: tokens.radius.md, padding: tokens.spacing.md, marginTop: tokens.spacing.xs },
-  historyTitle: { fontSize: tokens.font.sizeSm, fontWeight: tokens.font.weightMedium, color: tokens.color.text },
-  historyClinic: { fontSize: tokens.font.sizeXs, color: tokens.color.textMuted },
-  historyDate: { fontSize: tokens.font.sizeXs, color: tokens.color.textMuted },
-
-  footer: { padding: tokens.spacing.lg, borderTopWidth: 1, borderTopColor: tokens.color.border },
+  bellWrap: { marginTop: 24 },
 });

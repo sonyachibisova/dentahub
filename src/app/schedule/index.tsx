@@ -1,8 +1,10 @@
 import { useRouter } from 'expo-router';
+import { Plus, Trophy, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
+import { PillButton, ScreenHeader, StickyFooter } from '@/components/smiles/ui';
 import {
   formatDayLabel,
   useSchedule,
@@ -10,6 +12,7 @@ import {
 } from '@/features/schedule/ScheduleContext';
 import { WeekGrid } from '@/features/schedule/WeekGrid';
 import { useBackTo } from '@/hooks/useBackTo';
+import { fonts } from '@/theme/fonts';
 import { tokens } from '@/theme/tokens';
 
 type Mode = 'day' | 'week';
@@ -33,13 +36,10 @@ export default function ScheduleScreen() {
   }, [appointments]);
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable onPress={goBack} hitSlop={12}>
-          <Text style={styles.back}>‹ Назад</Text>
-        </Pressable>
-        <Text style={styles.title}>Расписание</Text>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScreenHeader title="Расписание" onBack={goBack} />
 
+      <View style={styles.controls}>
         <View style={styles.toggle}>
           {(['day', 'week'] as Mode[]).map((m) => (
             <Pressable
@@ -53,7 +53,6 @@ export default function ScheduleScreen() {
             </Pressable>
           ))}
         </View>
-
         <Text style={styles.subtitle}>
           {mode === 'week'
             ? 'Перетащите приём, чтобы перенести его на другой день или время.'
@@ -81,83 +80,115 @@ export default function ScheduleScreen() {
                     <Text style={styles.apptPatient}>{a.patient}</Text>
                     {a.source === 'tender' ? (
                       <View style={styles.tenderBadge}>
+                        <Trophy size={12} color={tokens.color.dentistDeep} />
                         <Text style={styles.tenderBadgeText}>
-                          🏆 из заявки{a.price ? ` · ${a.price.toLocaleString('ru-RU')} ₽` : ''}
+                          из заявки{a.price ? ` · ${a.price.toLocaleString('ru-RU')} ₽` : ''}
                         </Text>
                       </View>
                     ) : (
-                      <View style={styles.manualBadge}>
-                        <Text style={styles.manualBadgeText}>добавлено вручную</Text>
-                      </View>
+                      <Text style={styles.manualBadgeText}>добавлено вручную</Text>
                     )}
                   </View>
                   <Pressable onPress={() => remove(a.id)} hitSlop={8} style={styles.removeBtn}>
-                    <Text style={styles.removeText}>✕</Text>
+                    <X size={16} color={tokens.color.textMuted} />
                   </Pressable>
                 </View>
               ))}
             </View>
           ))}
+          {days.length === 0 && (
+            <View style={styles.empty}>
+              <Text style={styles.emptyText}>Пока приёмов нет. Добавьте первую запись.</Text>
+            </View>
+          )}
         </ScrollView>
       )}
 
-      <View style={styles.footer}>
-        <Button label="＋ Добавить запись" tone="dentist" onPress={() => router.push('/schedule/new')} />
-      </View>
-    </View>
+      <StickyFooter>
+        <PillButton
+          label="Добавить запись"
+          variant="lime"
+          iconLeft={<Plus size={20} color={tokens.color.white} />}
+          onPress={() => router.push('/schedule/new')}
+        />
+      </StickyFooter>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.background },
-  header: { paddingHorizontal: tokens.spacing.lg, paddingTop: tokens.spacing.xxl, gap: tokens.spacing.sm },
-  back: { fontSize: tokens.font.sizeMd, color: tokens.color.dentistDeep, fontWeight: tokens.font.weightMedium },
-  title: { fontSize: tokens.font.sizeXl, fontWeight: tokens.font.weightBold, color: tokens.color.text },
+
+  controls: { paddingHorizontal: 20, paddingBottom: 12, gap: 10 },
   toggle: {
     flexDirection: 'row',
     backgroundColor: tokens.color.dentistSoft,
-    borderRadius: tokens.radius.pill,
+    borderRadius: 999,
     padding: 3,
     alignSelf: 'flex-start',
   },
-  toggleBtn: { paddingHorizontal: tokens.spacing.lg, height: 34, borderRadius: tokens.radius.pill, alignItems: 'center', justifyContent: 'center' },
+  toggleBtn: {
+    paddingHorizontal: 22,
+    height: 34,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   toggleBtnActive: { backgroundColor: tokens.color.dentist },
-  toggleText: { fontSize: tokens.font.sizeSm, color: tokens.color.textMuted, fontWeight: tokens.font.weightMedium },
-  toggleTextActive: { color: tokens.color.text, fontWeight: tokens.font.weightBold },
-  subtitle: { fontSize: tokens.font.sizeSm, color: tokens.color.textMuted, lineHeight: 20 },
+  toggleText: { fontSize: 14, fontFamily: fonts.bold, color: tokens.color.dentistDeep },
+  toggleTextActive: { color: tokens.color.white },
+  subtitle: { fontSize: 14, fontFamily: fonts.regular, color: tokens.color.textMuted, lineHeight: 20 },
 
-  weekWrap: { flex: 1, paddingHorizontal: tokens.spacing.md, paddingTop: tokens.spacing.sm },
+  weekWrap: { flex: 1, paddingHorizontal: 16, paddingTop: 8 },
 
-  list: { padding: tokens.spacing.lg, gap: tokens.spacing.lg },
-  dayBlock: { gap: tokens.spacing.sm },
-  dayLabel: { fontSize: tokens.font.sizeMd, fontWeight: tokens.font.weightBold, color: tokens.color.text, textTransform: 'capitalize' },
+  list: { paddingHorizontal: 20, paddingBottom: 24, gap: 20 },
+  dayBlock: { gap: 10 },
+  dayLabel: {
+    fontSize: 16,
+    fontFamily: fonts.extrabold,
+    color: tokens.color.text,
+    textTransform: 'capitalize',
+  },
   appt: {
     flexDirection: 'row',
-    gap: tokens.spacing.md,
-    backgroundColor: tokens.color.white,
-    borderRadius: tokens.radius.md,
-    padding: tokens.spacing.md,
+    gap: 14,
     alignItems: 'center',
-    ...tokens.shadow.card,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.white,
+    padding: 16,
   },
   timeCol: { alignItems: 'center', width: 52, gap: 2 },
-  time: { fontSize: tokens.font.sizeMd, fontWeight: tokens.font.weightBold, color: tokens.color.dentistDeep },
-  dur: { fontSize: tokens.font.sizeXs, color: tokens.color.textMuted },
+  time: { fontSize: 16, fontFamily: fonts.extrabold, color: tokens.color.dentistDeep },
+  dur: { fontSize: 12, fontFamily: fonts.semibold, color: tokens.color.textMuted },
   apptBody: { flex: 1, gap: 4 },
-  apptTitle: { fontSize: tokens.font.sizeMd, fontWeight: tokens.font.weightMedium, color: tokens.color.text },
-  apptPatient: { fontSize: tokens.font.sizeSm, color: tokens.color.textMuted },
+  apptTitle: { fontSize: 15, fontFamily: fonts.bold, color: tokens.color.text },
+  apptPatient: { fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted },
   tenderBadge: {
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: tokens.color.dentistSoft,
-    borderRadius: tokens.radius.pill,
-    paddingHorizontal: tokens.spacing.sm,
-    paddingVertical: 2,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
     marginTop: 2,
   },
-  tenderBadgeText: { fontSize: tokens.font.sizeXs, color: tokens.color.dentistDeep, fontWeight: tokens.font.weightMedium },
-  manualBadge: { alignSelf: 'flex-start', marginTop: 2 },
-  manualBadgeText: { fontSize: tokens.font.sizeXs, color: tokens.color.textMuted },
+  tenderBadgeText: { fontSize: 12, fontFamily: fonts.bold, color: tokens.color.dentistDeep },
+  manualBadgeText: { fontSize: 12, fontFamily: fonts.semibold, color: tokens.color.textMuted, marginTop: 2 },
   removeBtn: { padding: 4 },
-  removeText: { fontSize: tokens.font.sizeMd, color: tokens.color.textMuted },
-  footer: { padding: tokens.spacing.lg, borderTopWidth: 1, borderTopColor: tokens.color.border },
+
+  empty: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: tokens.color.border,
+    backgroundColor: 'rgba(241,245,251,0.5)',
+    paddingHorizontal: 16,
+    paddingVertical: 24,
+    alignItems: 'center',
+  },
+  emptyText: { fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted },
 });

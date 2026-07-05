@@ -66,11 +66,11 @@ function getVariantStyles(
 
   switch (variant) {
     case 'primary':
-      // Пастельная заливка с тёмным текстом — как в референсах.
-      // Для danger оставляем насыщенный красный с белым текстом.
-      return tone === 'danger'
-        ? { container: { backgroundColor: c.accent }, label: { color: tokens.color.white } }
-        : { container: { backgroundColor: c.accent }, label: { color: tokens.color.ink } };
+      // Насыщенная заливка + белый текст + мягкая тень — как в макете v0.
+      return {
+        container: { backgroundColor: c.accent, ...tokens.shadow.card },
+        label: { color: tokens.color.white },
+      };
     case 'secondary':
       return {
         container: { backgroundColor: c.soft },
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: tokens.font.sizeMd,
-    fontWeight: tokens.font.weightMedium,
+    fontWeight: tokens.font.weightBold,
   },
   pressed: {
     opacity: 0.85,

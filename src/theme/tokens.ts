@@ -1,67 +1,65 @@
 /**
  * ЕДИНЫЙ ФАЙЛ ОФОРМЛЕНИЯ (дизайн-токены).
  *
- * Палитра построена на четырёх акцентных цветах по сценариям:
- *  • клиент (пациент)      — мятный
- *  • стоматологи           — лаймовый
- *  • поставщики / тендеры  — лавандовый
- *  • дополнительный        — голубой (информация, карта, ссылки)
- *
- * Пастельный акцент → заливки карточек и кнопок (текст тёмный),
- * deep-вариант → читаемый текст/ссылки, soft-вариант → лёгкие подложки.
+ * Палитра синхронизирована с макетом из v0:
+ *  • фон приложения — светло-голубой, карточки белые;
+ *  • роли-акценты: пациент — мятный, врач — лаймовый, поставщик — лавандовый,
+ *    информация/ссылки — синий;
+ *  • пастельный soft → лёгкие подложки, deep → читаемый текст/ссылки.
  */
 
 export const tokens = {
   color: {
-    // ── Роли ──────────────────────────────────────────────
-    client: '#8FF0DB', // мятный — сценарий пациента
-    clientSoft: '#E3FBF5',
-    clientDeep: '#0B7B6A',
+    // ── Роли (из макета v0) ───────────────────────────────
+    client: '#14B8A6', // мята — сценарий пациента
+    clientSoft: '#D6F5EF',
+    clientDeep: '#0F766E',
 
-    dentist: '#D9F669', // лаймовый — сценарий врача/клиники
-    dentistSoft: '#F3FBD4',
-    dentistDeep: '#55700A',
+    dentist: '#65A30D', // лайм — сценарий врача/клиники
+    dentistSoft: '#E6F6D4',
+    dentistDeep: '#3F6212',
 
-    supplier: '#F0CBF6', // лавандовый — поставщики / тендеры
-    supplierSoft: '#FAEBFC',
-    supplierDeep: '#8A3AA4',
+    supplier: '#7C6CF0', // лаванда — поставщики
+    supplierSoft: '#E8E4FD',
+    supplierDeep: '#5B4BD1',
 
-    info: '#A3D5FE', // голубой — доп. акцент (карта, подсказки, ссылки)
-    infoSoft: '#EAF4FF',
-    infoDeep: '#1667C0',
+    info: '#3B82F6', // синий — доп. акцент (карта, подсказки, ссылки)
+    infoSoft: '#DBEAFE',
+    infoDeep: '#1D4ED8',
 
-    // ── Бренд (обратная совместимость → мятный/клиент) ────
-    brand: '#0B7B6A',
-    brandDark: '#085F52',
-    brandLight: '#E3FBF5',
+    // ── Бренд (обратная совместимость → мята/клиент) ──────
+    brand: '#14B8A6',
+    brandDark: '#0F766E',
+    brandLight: '#D6F5EF',
 
-    // Тёмная «чернильная» заливка для контрастных кнопок и чипов
-    ink: '#131F1C',
+    // Тёмная «чернильная» заливка (тёмно-синий из макета)
+    ink: '#17233B',
 
-    // Дополнительный акцент (линия «сейчас» в расписании и т.п.)
-    accent: '#FF7A6B',
+    // Дополнительный тёплый акцент (линия «сейчас» в расписании и т.п.)
+    accent: '#FB7185',
 
     // Текст
-    text: '#131F1C',
-    textMuted: '#5E6B67',
+    text: '#17233B',
+    textMuted: '#64748B',
     textInverse: '#FFFFFF',
 
     // Поверхности
-    background: '#FCFDFC',
-    surface: '#F2F6F4',
-    border: '#E4EAE7',
+    background: '#EAF1FB',
+    surface: '#F1F5FB',
+    border: '#E2E8F0',
 
     // Статусы
     success: '#16A34A',
-    warning: '#F59E0B',
-    danger: '#E5484D',
-    dangerSoft: '#FFECEB',
+    successSoft: '#D6F2DF',
+    warning: '#D97706',
+    warningSoft: '#FDECCC',
+    danger: '#EF4444',
+    dangerSoft: '#FEE2E2',
 
     white: '#FFFFFF',
     black: '#000000',
   },
 
-  // Отступы (используем кратные значения)
   spacing: {
     xs: 4,
     sm: 8,
@@ -71,34 +69,33 @@ export const tokens = {
     xxl: 48,
   },
 
-  // Скругление углов — мягкое, как в референсах
+  // Скругления — мягкие и крупные, как в макете
   radius: {
-    sm: 12,
+    sm: 14,
     md: 18,
-    lg: 26,
-    xl: 32,
+    lg: 24,
+    xl: 30,
     pill: 999,
   },
 
-  // Мягкие тени карточек
+  // Мягкие тени карточек (тёмно-синий оттенок)
   shadow: {
     card: {
-      shadowColor: '#12332C',
-      shadowOpacity: 0.07,
-      shadowRadius: 14,
-      shadowOffset: { width: 0, height: 6 },
+      shadowColor: '#17233B',
+      shadowOpacity: 0.08,
+      shadowRadius: 16,
+      shadowOffset: { width: 0, height: 8 },
       elevation: 3,
     },
     float: {
-      shadowColor: '#12332C',
-      shadowOpacity: 0.14,
-      shadowRadius: 22,
-      shadowOffset: { width: 0, height: 10 },
+      shadowColor: '#17233B',
+      shadowOpacity: 0.16,
+      shadowRadius: 24,
+      shadowOffset: { width: 0, height: 12 },
       elevation: 8,
     },
   },
 
-  // Типографика
   font: {
     sizeXs: 13,
     sizeSm: 15,

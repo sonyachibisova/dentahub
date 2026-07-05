@@ -1,16 +1,17 @@
+import { Heart, MapPin, Navigation, SquareParking } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Chip, ScreenHeader } from '@/components/smiles/ui';
 import { CLINICS, LOAD_COLOR, LOAD_LABEL, type Clinic } from '@/features/clinics/clinics';
 import { useBackTo } from '@/hooks/useBackTo';
+import { fonts } from '@/theme/fonts';
 import { tokens } from '@/theme/tokens';
 
-const webNoOutline: any = Platform.OS === 'web' ? { outlineStyle: 'none' } : null;
-const DIST_FILTERS = [
-  { label: 'До 2 км', value: 2 },
-  { label: 'До 5 км', value: 5 },
-  { label: 'Все', value: Infinity },
-];
+type DistFilter = 2 | 5 | 'all';
+
+const GRID = [12.5, 25, 37.5, 50, 62.5, 75, 87.5];
 
 function openRoute(c: Clinic) {
   const url = `https://yandex.ru/maps/?text=${encodeURIComponent('стоматология ' + c.address + ' Казань')}`;
@@ -19,17 +20,18 @@ function openRoute(c: Clinic) {
 
 export default function MapScreen() {
   const goBack = useBackTo('/patient');
-  const [maxDist, setMaxDist] = useState(Infinity);
+  const [dist, setDist] = useState<DistFilter>('all');
   const [onlyParking, setOnlyParking] = useState(false);
   const [onlyFav, setOnlyFav] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favorites, setFavorites] = useState<string[]>(['o1']);
   const [selected, setSelected] = useState<string>();
 
   const toggleFav = (id: string) =>
     setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
 
   const clinics = CLINICS.filter((c) => {
-    if (c.distanceKm > maxDist) return false;
+    if (dist === 2 && c.distanceKm > 2) return false;
+    if (dist === 5 && c.distanceKm > 5) return false;
     if (onlyParking && !c.parking) return false;
     if (onlyFav && !favorites.includes(c.id)) return false;
     return true;
@@ -38,147 +40,280 @@ export default function MapScreen() {
   const selectedClinic = CLINICS.find((c) => c.id === selected);
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable onPress={goBack} hitSlop={12}>
-          <Text style={styles.back}>‹ Назад</Text>
-        </Pressable>
-        <Text style={styles.title}>Клиники рядом</Text>
-      </View>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScreenHeader title="Клиники рядом" onBack={goBack} />
 
-      {/* Фильтры */}
-      <View style={styles.filters}>
-        {DIST_FILTERS.map((f) => {
-          const active = f.value === maxDist;
-          return (
-            <Pressable key={f.label} onPress={() => setMaxDist(f.value)} style={[styles.chip, active && styles.chipActive, webNoOutline]}>
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{f.label}</Text>
-            </Pressable>
-          );
-        })}
-        <Pressable onPress={() => setOnlyParking((v) => !v)} style={[styles.chip, onlyParking && styles.chipActive, webNoOutline]}>
-          <Text style={[styles.chipText, onlyParking && styles.chipTextActive]}>🅿️ Парковка</Text>
-        </Pressable>
-        <Pressable onPress={() => setOnlyFav((v) => !v)} style={[styles.chip, onlyFav && styles.chipActive, webNoOutline]}>
-          <Text style={[styles.chipText, onlyFav && styles.chipTextActive]}>♥ Избранные</Text>
-        </Pressable>
-      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filters}
+      >
+        <Chip label="До 2 км" active={dist === 2} onPress={() => setDist(2)} />
+        <Chip label="До 5 км" active={dist === 5} onPress={() => setDist(5)} />
+        <Chip label="Все" active={dist === 'all'} onPress={() => setDist('all')} />
+        <Chip label="🅿️ Парковка" active={onlyParking} onPress={() => setOnlyParking((v) => !v)} />
+        <Chip label="♥ Избранные" active={onlyFav} onPress={() => setOnlyFav((v) => !v)} />
+      </ScrollView>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Схематичная карта */}
+        {/* Карта */}
         <View style={styles.map}>
-          <View style={[styles.road, styles.roadH]} />
-          <View style={[styles.road, styles.roadV]} />
+          {GRID.map((p) => (
+            <View key={`v${p}`} style={[styles.gridV, { left: `${p}%` }]} />
+          ))}
+          {GRID.map((p) => (
+            <View key={`h${p}`} style={[styles.gridH, { top: `${p}%` }]} />
+          ))}
+
           {/* Вы здесь */}
-          <View style={[styles.pinWrap, { left: '50%', top: '50%' }]}>
-            <View style={styles.youDot} />
-          </View>
-          {clinics.map((c) => (
+          <View style={[styles.youHalo, { left: '46%', top: '52%' }]} />
+          <View style={[styles.youDot, { left: '46%', top: '52%' }]} />
+
+          {CLINICS.map((c) => (
             <Pressable
               key={c.id}
               onPress={() => setSelected(c.id)}
-              style={[styles.pinWrap, { left: `${c.x * 100}%`, top: `${c.y * 100}%` }]}
+              style={[styles.markerWrap, { left: `${c.x * 100}%`, top: `${c.y * 100}%` }]}
             >
-              <View style={[styles.pin, { backgroundColor: LOAD_COLOR[c.load] }, selected === c.id && styles.pinSelected]}>
-                <Text style={styles.pinText}>🦷</Text>
+              <View style={[styles.marker, { backgroundColor: LOAD_COLOR[c.load] }]}>
+                <MapPin size={16} color={tokens.color.white} fill={tokens.color.white} />
               </View>
             </Pressable>
           ))}
 
           {selectedClinic && (
-            <View style={styles.mapPopup}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.popupName} numberOfLines={1}>{selectedClinic.name}</Text>
-                <Text style={styles.popupMeta}>{selectedClinic.distanceKm} км · {selectedClinic.etaMin} мин · {LOAD_LABEL[selectedClinic.load]}</Text>
+            <View style={styles.popup}>
+              <View style={styles.flex1}>
+                <Text style={styles.popupName} numberOfLines={1}>
+                  {selectedClinic.name}
+                </Text>
+                <Text style={styles.popupMeta}>
+                  {selectedClinic.distanceKm} км · {selectedClinic.etaMin} мин ·{' '}
+                  {LOAD_LABEL[selectedClinic.load]}
+                </Text>
               </View>
               <Pressable style={styles.popupBtn} onPress={() => openRoute(selectedClinic)}>
+                <Navigation size={16} color={tokens.color.white} />
                 <Text style={styles.popupBtnText}>Маршрут</Text>
               </Pressable>
             </View>
           )}
         </View>
-        <Text style={styles.legend}>📍 синяя точка — вы · 🦷 клиники (цвет = загруженность)</Text>
+
+        {/* Легенда */}
+        <View style={styles.legend}>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: tokens.color.success }]} />
+            <Text style={styles.legendText}>свободно</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: tokens.color.warning }]} />
+            <Text style={styles.legendText}>умеренно</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: tokens.color.danger }]} />
+            <Text style={styles.legendText}>загружено</Text>
+          </View>
+        </View>
 
         {/* Список */}
-        {clinics.map((c) => {
-          const fav = favorites.includes(c.id);
-          return (
-            <View key={c.id} style={styles.clinicCard}>
-              <View style={styles.clinicHead}>
-                <Text style={styles.clinicName}>{c.name}</Text>
-                <Pressable onPress={() => toggleFav(c.id)} hitSlop={8}>
-                  <Text style={[styles.heart, fav && styles.heartOn]}>{fav ? '♥' : '♡'}</Text>
-                </Pressable>
-              </View>
-              <Text style={styles.clinicAddr}>{c.address} · {c.district} р-н</Text>
-              <View style={styles.clinicMeta}>
-                <Text style={styles.metaItem}>★ {c.rating}</Text>
-                <Text style={styles.metaItem}>📍 {c.distanceKm} км · {c.etaMin} мин</Text>
-                {c.parking && <Text style={styles.metaItem}>🅿️</Text>}
-              </View>
-              <View style={styles.clinicFoot}>
-                <View style={styles.loadRow}>
-                  <View style={[styles.loadDot, { backgroundColor: LOAD_COLOR[c.load] }]} />
-                  <Text style={styles.loadText}>{LOAD_LABEL[c.load]}</Text>
+        <View style={styles.list}>
+          {clinics.map((c) => {
+            const fav = favorites.includes(c.id);
+            return (
+              <View key={c.id} style={styles.clinicCard}>
+                <View style={styles.clinicHead}>
+                  <View style={styles.flex1}>
+                    <Text style={styles.clinicName}>{c.name}</Text>
+                    <Text style={styles.clinicAddr}>
+                      {c.address} · {c.district}
+                    </Text>
+                  </View>
+                  <Pressable onPress={() => toggleFav(c.id)} hitSlop={8}>
+                    <Heart
+                      size={24}
+                      color={fav ? tokens.color.danger : tokens.color.textMuted}
+                      fill={fav ? tokens.color.danger : 'transparent'}
+                    />
+                  </Pressable>
                 </View>
-                <Pressable style={styles.routeBtn} onPress={() => openRoute(c)}>
-                  <Text style={styles.routeBtnText}>Маршрут ›</Text>
+
+                <View style={styles.clinicMeta}>
+                  <Text style={styles.ratingText}>
+                    <Text style={styles.star}>★ </Text>
+                    {c.rating.toFixed(1)}
+                  </Text>
+                  <View style={styles.metaItem}>
+                    <MapPin size={16} color={tokens.color.textMuted} />
+                    <Text style={styles.metaText}>
+                      {c.distanceKm} км · {c.etaMin} мин
+                    </Text>
+                  </View>
+                  {c.parking && (
+                    <View style={styles.metaItem}>
+                      <SquareParking size={16} color={tokens.color.textMuted} />
+                      <Text style={styles.metaText}>парковка</Text>
+                    </View>
+                  )}
+                  <View style={styles.metaItem}>
+                    <View style={[styles.loadDot, { backgroundColor: LOAD_COLOR[c.load] }]} />
+                    <Text style={styles.metaText}>{LOAD_LABEL[c.load]}</Text>
+                  </View>
+                </View>
+
+                <Pressable style={styles.routeLink} hitSlop={6} onPress={() => openRoute(c)}>
+                  <Navigation size={16} color={tokens.color.info} />
+                  <Text style={styles.routeLinkText}>Маршрут</Text>
                 </Pressable>
               </View>
+            );
+          })}
+          {clinics.length === 0 && (
+            <View style={styles.empty}>
+              <Text style={styles.emptyText}>Нет клиник по выбранным фильтрам.</Text>
             </View>
-          );
-        })}
-        {clinics.length === 0 && <Text style={styles.empty}>Нет клиник по этим фильтрам.</Text>}
+          )}
+        </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
-const MAP_H = 240;
+const MAP_H = 224;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.background },
-  header: { paddingHorizontal: tokens.spacing.lg, paddingTop: tokens.spacing.xxl, gap: tokens.spacing.sm },
-  back: { fontSize: tokens.font.sizeMd, color: tokens.color.infoDeep, fontWeight: tokens.font.weightMedium },
-  title: { fontSize: tokens.font.sizeXl, fontWeight: tokens.font.weightBold, color: tokens.color.text },
+  flex1: { flex: 1 },
 
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.spacing.sm, paddingHorizontal: tokens.spacing.lg, paddingVertical: tokens.spacing.md },
-  chip: { height: 36, paddingHorizontal: tokens.spacing.md, borderRadius: tokens.radius.pill, backgroundColor: tokens.color.infoSoft, alignItems: 'center', justifyContent: 'center' },
-  chipActive: { backgroundColor: tokens.color.info },
-  chipText: { fontSize: tokens.font.sizeSm, color: tokens.color.infoDeep, fontWeight: tokens.font.weightMedium },
-  chipTextActive: { color: tokens.color.ink },
+  filters: { gap: 8, paddingHorizontal: 20, paddingBottom: 12, alignItems: 'flex-start' },
 
-  content: { paddingHorizontal: tokens.spacing.lg, paddingBottom: tokens.spacing.xxl, gap: tokens.spacing.md },
+  content: { paddingBottom: 32 },
 
-  map: { height: MAP_H, borderRadius: tokens.radius.lg, backgroundColor: tokens.color.infoSoft, overflow: 'hidden', position: 'relative' },
-  road: { position: 'absolute', backgroundColor: '#D3E4F5' },
-  roadH: { left: 0, right: 0, top: '46%', height: 14 },
-  roadV: { top: 0, bottom: 0, left: '44%', width: 14 },
-  pinWrap: { position: 'absolute', width: 34, height: 34, marginLeft: -17, marginTop: -17, alignItems: 'center', justifyContent: 'center' },
-  youDot: { width: 16, height: 16, borderRadius: 8, backgroundColor: tokens.color.infoDeep, borderWidth: 3, borderColor: '#fff' },
-  pin: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
-  pinSelected: { transform: [{ scale: 1.25 }] },
-  pinText: { fontSize: 14 },
-  mapPopup: { position: 'absolute', left: tokens.spacing.sm, right: tokens.spacing.sm, bottom: tokens.spacing.sm, backgroundColor: tokens.color.background, borderRadius: tokens.radius.md, padding: tokens.spacing.sm, flexDirection: 'row', alignItems: 'center', gap: tokens.spacing.sm, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
-  popupName: { fontSize: tokens.font.sizeSm, fontWeight: tokens.font.weightBold, color: tokens.color.text },
-  popupMeta: { fontSize: tokens.font.sizeXs, color: tokens.color.textMuted },
-  popupBtn: { backgroundColor: tokens.color.info, borderRadius: tokens.radius.pill, paddingHorizontal: tokens.spacing.md, paddingVertical: tokens.spacing.sm },
-  popupBtnText: { color: tokens.color.ink, fontSize: tokens.font.sizeSm, fontWeight: tokens.font.weightMedium },
-  legend: { fontSize: tokens.font.sizeXs, color: tokens.color.textMuted, textAlign: 'center' },
+  map: {
+    marginHorizontal: 20,
+    height: MAP_H,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: tokens.color.border,
+    backgroundColor: '#dbe7f5',
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  gridV: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: '#c7d8ee' },
+  gridH: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: '#c7d8ee' },
+  youHalo: {
+    position: 'absolute',
+    width: 40,
+    height: 40,
+    marginLeft: -20,
+    marginTop: -20,
+    borderRadius: 20,
+    backgroundColor: 'rgba(59,130,246,0.2)',
+  },
+  youDot: {
+    position: 'absolute',
+    width: 16,
+    height: 16,
+    marginLeft: -8,
+    marginTop: -8,
+    borderRadius: 8,
+    backgroundColor: tokens.color.info,
+    borderWidth: 2,
+    borderColor: tokens.color.white,
+  },
+  markerWrap: {
+    position: 'absolute',
+    marginLeft: -16,
+    marginTop: -32,
+  },
+  marker: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: tokens.color.white,
+  },
+  popup: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 20,
+    backgroundColor: tokens.color.white,
+    padding: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
+  },
+  popupName: { fontSize: 15, fontFamily: fonts.extrabold, color: tokens.color.text },
+  popupMeta: { marginTop: 2, fontSize: 12, fontFamily: fonts.semibold, color: tokens.color.textMuted },
+  popupBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: tokens.color.info,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  popupBtnText: { fontSize: 14, fontFamily: fonts.extrabold, color: tokens.color.white },
 
-  clinicCard: { backgroundColor: tokens.color.white, borderRadius: tokens.radius.md, padding: tokens.spacing.md, gap: tokens.spacing.xs, ...tokens.shadow.card },
-  clinicHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  clinicName: { fontSize: tokens.font.sizeMd, fontWeight: tokens.font.weightBold, color: tokens.color.text, flex: 1 },
-  heart: { fontSize: 22, color: tokens.color.textMuted },
-  heartOn: { color: tokens.color.danger },
-  clinicAddr: { fontSize: tokens.font.sizeSm, color: tokens.color.textMuted },
-  clinicMeta: { flexDirection: 'row', gap: tokens.spacing.md, marginTop: 2 },
-  metaItem: { fontSize: tokens.font.sizeSm, color: tokens.color.text },
-  clinicFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: tokens.spacing.xs },
-  loadRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  loadDot: { width: 8, height: 8, borderRadius: 4 },
-  loadText: { fontSize: tokens.font.sizeXs, color: tokens.color.textMuted },
-  routeBtn: { backgroundColor: tokens.color.infoSoft, borderRadius: tokens.radius.pill, paddingHorizontal: tokens.spacing.md, paddingVertical: tokens.spacing.sm },
-  routeBtnText: { color: tokens.color.infoDeep, fontSize: tokens.font.sizeSm, fontWeight: tokens.font.weightMedium },
-  empty: { fontSize: tokens.font.sizeSm, color: tokens.color.textMuted, textAlign: 'center', marginTop: tokens.spacing.lg },
+  legend: {
+    marginTop: 12,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: 16,
+    rowGap: 4,
+  },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendText: { fontSize: 12, fontFamily: fonts.semibold, color: tokens.color.textMuted },
+
+  list: { paddingHorizontal: 20, paddingTop: 16, gap: 12 },
+  clinicCard: {
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.white,
+    padding: 16,
+  },
+  clinicHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  clinicName: { fontSize: 16, fontFamily: fonts.extrabold, color: tokens.color.text },
+  clinicAddr: { marginTop: 2, fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted },
+  clinicMeta: {
+    marginTop: 12,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 12,
+    rowGap: 4,
+  },
+  ratingText: { fontSize: 14, fontFamily: fonts.bold, color: tokens.color.text },
+  star: { color: '#FBBF24' },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  metaText: { fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted },
+  loadDot: { width: 10, height: 10, borderRadius: 5 },
+
+  routeLink: { marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  routeLinkText: { fontSize: 14, fontFamily: fonts.extrabold, color: tokens.color.info },
+
+  empty: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: tokens.color.border,
+    backgroundColor: 'rgba(241,245,251,0.5)',
+    paddingHorizontal: 16,
+    paddingVertical: 24,
+    alignItems: 'center',
+  },
+  emptyText: { fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted },
 });

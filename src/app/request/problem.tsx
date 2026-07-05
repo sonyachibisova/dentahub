@@ -1,101 +1,71 @@
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
-import { StepHeader } from '@/components/ui/StepHeader';
+import { PillButton, SmilesStepHeader, StickyFooter } from '@/components/smiles/ui';
 import { COMPLAINTS } from '@/features/request/complaints';
 import { useRequest } from '@/features/request/RequestContext';
+import { useBackTo } from '@/hooks/useBackTo';
+import { fonts } from '@/theme/fonts';
 import { tokens } from '@/theme/tokens';
 
 export default function ProblemStep() {
   const router = useRouter();
+  const goBack = useBackTo('/patient');
   const { complaintId, setComplaint } = useRequest();
 
   return (
-    <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <StepHeader title="Что вас беспокоит?" step={1} total={4} />
-
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <SmilesStepHeader step={1} title="Что вас беспокоит?" onBack={goBack} />
         <View style={styles.grid}>
           {COMPLAINTS.map((c) => {
-            const selected = c.id === complaintId;
+            const active = c.id === complaintId;
             return (
               <Pressable
                 key={c.id}
                 onPress={() => setComplaint(c.id)}
-                style={[styles.card, selected && styles.cardSelected]}
+                style={[styles.card, active && styles.cardActive]}
               >
                 <Text style={styles.emoji}>{c.emoji}</Text>
-                <Text style={[styles.label, selected && styles.labelSelected]}>
-                  {c.label}
-                </Text>
+                <Text style={styles.label}>{c.label}</Text>
               </Pressable>
             );
           })}
         </View>
       </ScrollView>
 
-      <View style={styles.footer}>
-        <Button
+      <StickyFooter>
+        <PillButton
           label="Далее"
           disabled={!complaintId}
           onPress={() => router.push('/request/photos')}
         />
-      </View>
-    </View>
+      </StickyFooter>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: tokens.color.background,
-  },
-  content: {
-    padding: tokens.spacing.lg,
-    paddingTop: tokens.spacing.xxl,
-  },
+  screen: { flex: 1, backgroundColor: tokens.color.background },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: tokens.spacing.md,
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
   },
   card: {
-    width: '47%',
+    width: '47.5%',
     flexGrow: 1,
-    backgroundColor: tokens.color.white,
-    borderRadius: tokens.radius.md,
+    borderRadius: 24,
     borderWidth: 2,
-    borderColor: 'transparent',
-    paddingVertical: tokens.spacing.lg,
-    paddingHorizontal: tokens.spacing.md,
-    alignItems: 'center',
-    gap: tokens.spacing.sm,
-    ...tokens.shadow.card,
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.white,
+    padding: 16,
+    gap: 8,
   },
-  cardSelected: {
-    borderColor: tokens.color.client,
-    backgroundColor: tokens.color.clientSoft,
-  },
-  emoji: {
-    fontSize: 32,
-  },
-  label: {
-    fontSize: tokens.font.sizeSm,
-    color: tokens.color.text,
-    textAlign: 'center',
-    fontWeight: tokens.font.weightMedium,
-  },
-  labelSelected: {
-    color: tokens.color.brandDark,
-  },
-  footer: {
-    padding: tokens.spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: tokens.color.border,
-    backgroundColor: tokens.color.background,
-  },
+  cardActive: { borderColor: tokens.color.info, backgroundColor: 'rgba(219,234,254,0.6)' },
+  emoji: { fontSize: 24 },
+  label: { fontSize: 14, fontFamily: fonts.bold, color: tokens.color.text, lineHeight: 18 },
 });

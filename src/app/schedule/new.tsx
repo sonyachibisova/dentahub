@@ -1,10 +1,21 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
+import { PillButton, ScreenHeader, StickyFooter } from '@/components/smiles/ui';
 import { Select, type Option } from '@/components/ui/Select';
 import { useSchedule } from '@/features/schedule/ScheduleContext';
 import { useBackTo } from '@/hooks/useBackTo';
+import { fonts } from '@/theme/fonts';
 import { tokens } from '@/theme/tokens';
 
 const DURATIONS = [30, 45, 60, 90];
@@ -56,48 +67,74 @@ export default function NewAppointment() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={goBack} hitSlop={12}>
-          <Text style={styles.back}>‹ Назад</Text>
-        </Pressable>
-        <Text style={styles.title}>Новая запись</Text>
-
-        <Field label="Пациент">
-          <TextInput value={patient} onChangeText={setPatient} placeholder="Имя или № карты" placeholderTextColor={tokens.color.textMuted} style={styles.input} />
-        </Field>
-
-        <Field label="Процедура">
-          <TextInput value={title} onChangeText={setTitle} placeholder="например, Лечение пульпита" placeholderTextColor={tokens.color.textMuted} style={styles.input} />
-        </Field>
-
-        <View style={styles.row}>
-          <Field label="Дата" flex>
-            <Select value={date} options={dateOptions} onChange={setDate} />
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScreenHeader title="Новая запись" onBack={goBack} />
+      <KeyboardAvoidingView
+        style={styles.flex1}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Field label="Пациент">
+            <TextInput
+              value={patient}
+              onChangeText={setPatient}
+              placeholder="Имя или № карты"
+              placeholderTextColor={tokens.color.textMuted}
+              style={styles.input}
+            />
           </Field>
-          <Field label="Время" flex>
-            <Select value={time} options={timeOptions} onChange={setTime} />
-          </Field>
-        </View>
 
-        <Field label="Длительность">
-          <View style={styles.durRow}>
-            {DURATIONS.map((d) => {
-              const active = d === duration;
-              return (
-                <Pressable key={d} onPress={() => setDuration(d)} style={[styles.durChip, active && styles.durChipActive]}>
-                  <Text style={[styles.durText, active && styles.durTextActive]}>{d} мин</Text>
-                </Pressable>
-              );
-            })}
+          <Field label="Процедура">
+            <TextInput
+              value={title}
+              onChangeText={setTitle}
+              placeholder="например, Лечение пульпита"
+              placeholderTextColor={tokens.color.textMuted}
+              style={styles.input}
+            />
+          </Field>
+
+          <View style={styles.row}>
+            <Field label="Дата" flex>
+              <Select value={date} options={dateOptions} onChange={setDate} />
+            </Field>
+            <Field label="Время" flex>
+              <Select value={time} options={timeOptions} onChange={setTime} />
+            </Field>
           </View>
-        </Field>
-      </ScrollView>
 
-      <View style={styles.footer}>
-        <Button label="Сохранить в расписание" tone="dentist" disabled={!valid} onPress={save} />
-      </View>
-    </KeyboardAvoidingView>
+          <Field label="Длительность">
+            <View style={styles.durRow}>
+              {DURATIONS.map((d) => {
+                const active = d === duration;
+                return (
+                  <Pressable
+                    key={d}
+                    onPress={() => setDuration(d)}
+                    style={[styles.durChip, active && styles.durChipActive]}
+                  >
+                    <Text style={[styles.durText, active && styles.durTextActive]}>{d} мин</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Field>
+        </ScrollView>
+
+        <StickyFooter>
+          <PillButton
+            label="Сохранить в расписание"
+            variant="lime"
+            disabled={!valid}
+            onPress={save}
+          />
+        </StickyFooter>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -112,32 +149,32 @@ function Field({ label, children, flex }: { label: string; children: React.React
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.background },
-  content: { padding: tokens.spacing.lg, paddingTop: tokens.spacing.xxl, gap: tokens.spacing.md },
-  back: { fontSize: tokens.font.sizeMd, color: tokens.color.dentistDeep, fontWeight: tokens.font.weightMedium },
-  title: { fontSize: tokens.font.sizeXl, fontWeight: tokens.font.weightBold, color: tokens.color.text, marginBottom: tokens.spacing.sm },
-  field: { gap: tokens.spacing.xs },
-  fieldLabel: { fontSize: tokens.font.sizeSm, color: tokens.color.text, fontWeight: tokens.font.weightMedium },
+  flex1: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingBottom: 24, gap: 16 },
+  field: { gap: 8 },
+  fieldLabel: { fontSize: 14, fontFamily: fonts.bold, color: tokens.color.text },
   input: {
     backgroundColor: tokens.color.white,
-    borderRadius: tokens.radius.md,
+    borderRadius: 16,
     borderWidth: 1.5,
     borderColor: tokens.color.border,
-    padding: tokens.spacing.md,
-    fontSize: tokens.font.sizeMd,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+    fontFamily: fonts.semibold,
     color: tokens.color.text,
   },
-  row: { flexDirection: 'row', gap: tokens.spacing.md, zIndex: 10 },
-  durRow: { flexDirection: 'row', gap: tokens.spacing.sm, flexWrap: 'wrap' },
+  row: { flexDirection: 'row', gap: 12, zIndex: 10 },
+  durRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   durChip: {
     height: 38,
-    paddingHorizontal: tokens.spacing.md,
-    borderRadius: tokens.radius.pill,
+    paddingHorizontal: 16,
+    borderRadius: 999,
     backgroundColor: tokens.color.dentistSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   durChipActive: { backgroundColor: tokens.color.dentist },
-  durText: { fontSize: tokens.font.sizeSm, color: tokens.color.dentistDeep, fontWeight: tokens.font.weightMedium },
-  durTextActive: { color: tokens.color.ink },
-  footer: { padding: tokens.spacing.lg, borderTopWidth: 1, borderTopColor: tokens.color.border },
+  durText: { fontSize: 14, fontFamily: fonts.bold, color: tokens.color.dentistDeep },
+  durTextActive: { color: tokens.color.white },
 });

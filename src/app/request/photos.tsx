@@ -1,12 +1,25 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Camera, Plus, X } from 'lucide-react-native';
+import {
+  Dimensions,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
-import { StepHeader } from '@/components/ui/StepHeader';
+import { PillButton, SmilesStepHeader, StickyFooter } from '@/components/smiles/ui';
 import { useRequest } from '@/features/request/RequestContext';
+import { useBackTo } from '@/hooks/useBackTo';
+import { fonts } from '@/theme/fonts';
 import { tokens } from '@/theme/tokens';
+
+const TILE = (Dimensions.get('window').width - 40 - 24) / 3;
+const ADD_TILE = TILE / 2.5;
 
 /** Превращает выбранное фото в data-URL, чтобы отправить нейросети. */
 async function assetToDataUrl(asset: ImagePicker.ImagePickerAsset): Promise<string> {
@@ -16,7 +29,6 @@ async function assetToDataUrl(asset: ImagePicker.ImagePickerAsset): Promise<stri
   if (asset.uri.startsWith('data:')) {
     return asset.uri;
   }
-  // Запасной путь (веб): читаем blob и конвертируем
   const resp = await fetch(asset.uri);
   const blob = await resp.blob();
   return await new Promise<string>((resolve) => {
@@ -28,6 +40,7 @@ async function assetToDataUrl(asset: ImagePicker.ImagePickerAsset): Promise<stri
 
 export default function PhotosStep() {
   const router = useRouter();
+  const goBack = useBackTo('/request/problem');
   const { photos, addPhoto, removePhoto } = useRequest();
 
   async function pickFromLibrary() {
@@ -57,70 +70,70 @@ export default function PhotosStep() {
   }
 
   return (
-    <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <StepHeader title="Сделайте 3–5 фото проблемной зоны" step={2} total={4} />
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <SmilesStepHeader
+          step={2}
+          title="Сделайте 3–5 фото проблемной зоны"
+          onBack={goBack}
+        />
+        <View style={styles.body}>
+          <Text style={styles.hint}>
+            Снимайте при хорошем свете, держите телефон близко. Чем чётче снимки, тем
+            точнее оценка.
+          </Text>
 
-        <Text style={styles.hint}>
-          Снимайте при хорошем свете, держите телефон близко. Чем чётче снимки, тем
-          точнее оценка.
-        </Text>
+          <View style={styles.grid}>
+            {photos.map((uri) => (
+              <View key={uri} style={styles.thumbWrap}>
+                <Image source={{ uri }} style={styles.thumb} contentFit="cover" />
+                <Pressable style={styles.remove} onPress={() => removePhoto(uri)}>
+                  <X size={14} color={tokens.color.white} strokeWidth={3} />
+                </Pressable>
+              </View>
+            ))}
 
-        <View style={styles.grid}>
-          {photos.map((uri) => (
-            <View key={uri} style={styles.thumbWrap}>
-              <Image source={{ uri }} style={styles.thumb} contentFit="cover" />
-              <Pressable style={styles.remove} onPress={() => removePhoto(uri)}>
-                <Text style={styles.removeText}>✕</Text>
+            {photos.length < 5 && (
+              <Pressable style={styles.addTile} onPress={pickFromLibrary}>
+                <Plus size={18} color={tokens.color.info} />
+                <Text style={styles.addText}>Добавить</Text>
               </Pressable>
-            </View>
-          ))}
+            )}
+          </View>
 
-          {photos.length < 5 && (
-            <Pressable style={styles.addTile} onPress={pickFromLibrary}>
-              <Text style={styles.addPlus}>＋</Text>
-              <Text style={styles.addText}>Добавить</Text>
-            </Pressable>
-          )}
+          <Pressable
+            onPress={takePhoto}
+            style={({ pressed }) => [styles.cameraBtn, pressed && styles.pressed]}
+          >
+            <Camera size={20} color={tokens.color.text} />
+            <Text style={styles.cameraText}>Сделать фото камерой</Text>
+          </Pressable>
         </View>
-
-        <Button label="Сделать фото камерой" variant="ghost" onPress={takePhoto} />
       </ScrollView>
 
-      <View style={styles.footer}>
+      <StickyFooter>
         <Text style={styles.counter}>Добавлено фото: {photos.length}</Text>
-        <Button
+        <PillButton
           label="Далее"
           disabled={photos.length === 0}
           onPress={() => router.push('/request/describe')}
         />
-      </View>
-    </View>
+      </StickyFooter>
+    </SafeAreaView>
   );
 }
 
-const TILE = 104;
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.background },
-  content: { padding: tokens.spacing.lg, paddingTop: tokens.spacing.xxl, gap: tokens.spacing.lg },
-  hint: {
-    fontSize: tokens.font.sizeSm,
-    color: tokens.color.textMuted,
-    lineHeight: 22,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: tokens.spacing.md,
-  },
+  body: { paddingHorizontal: 20, paddingVertical: 16 },
+  pressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
+  hint: { fontSize: 15, fontFamily: fonts.regular, color: tokens.color.textMuted, lineHeight: 22 },
+
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
   thumbWrap: {
     width: TILE,
     height: TILE,
-    borderRadius: tokens.radius.md,
+    borderRadius: 24,
     overflow: 'hidden',
   },
   thumb: { width: '100%', height: '100%' },
@@ -131,30 +144,42 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: tokens.color.danger,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  removeText: { color: tokens.color.white, fontSize: 13, fontWeight: '700' },
   addTile: {
-    width: TILE,
-    height: TILE,
-    borderRadius: tokens.radius.md,
+    width: ADD_TILE,
+    height: ADD_TILE,
+    borderRadius: 16,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: tokens.color.client,
-    backgroundColor: tokens.color.clientSoft,
+    borderColor: 'rgba(59,130,246,0.4)',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
   },
-  addPlus: { fontSize: 28, color: tokens.color.clientDeep },
-  addText: { fontSize: tokens.font.sizeXs, color: tokens.color.textMuted },
-  footer: {
-    padding: tokens.spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: tokens.color.border,
-    gap: tokens.spacing.sm,
+  addText: { fontSize: 10, fontFamily: fonts.bold, color: tokens.color.info },
+
+  cameraBtn: {
+    marginTop: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: tokens.color.border,
+    backgroundColor: tokens.color.white,
+    paddingVertical: 14,
   },
-  counter: { fontSize: tokens.font.sizeSm, color: tokens.color.textMuted },
+  cameraText: { fontSize: 15, fontFamily: fonts.bold, color: tokens.color.text },
+
+  counter: {
+    marginBottom: 12,
+    textAlign: 'center',
+    fontSize: 14,
+    fontFamily: fonts.bold,
+    color: tokens.color.textMuted,
+  },
 });

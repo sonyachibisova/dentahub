@@ -1,11 +1,15 @@
 import { useRouter } from 'expo-router';
+import { Sparkles, TriangleAlert } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
+import { PillButton, ScreenHeader, SectionTitle, StickyFooter } from '@/components/smiles/ui';
 import { analyzePhotos } from '@/features/request/analyze';
 import { getComplaint } from '@/features/request/complaints';
 import { useRequest } from '@/features/request/RequestContext';
+import { useBackTo } from '@/hooks/useBackTo';
+import { fonts } from '@/theme/fonts';
 import { tokens } from '@/theme/tokens';
 
 const COMPLEXITY_LABEL: Record<string, string> = {
@@ -23,16 +27,14 @@ const SEVERITY_LABEL: Record<Severity, string> = {
 };
 
 const SEV_COLORS: Record<Severity, { bg: string; text: string }> = {
-  low: { bg: '#E7F6EC', text: tokens.color.success },
-  medium: { bg: '#FFF4E5', text: tokens.color.warning },
-  high: { bg: '#FDE8E8', text: tokens.color.danger },
+  low: { bg: tokens.color.successSoft, text: tokens.color.success },
+  medium: { bg: tokens.color.warningSoft, text: tokens.color.warning },
+  high: { bg: 'rgba(239,68,68,0.1)', text: tokens.color.danger },
 };
-
-const sevStyle = (s: Severity) => ({ backgroundColor: SEV_COLORS[s].bg });
-const sevTextStyle = (s: Severity) => ({ color: SEV_COLORS[s].text });
 
 export default function AnalysisStep() {
   const router = useRouter();
+  const goBack = useBackTo('/request/describe');
   const { complaintId, photos, description, aiResult, setAiResult } = useRequest();
   const [loading, setLoading] = useState(!aiResult);
 
@@ -54,159 +56,188 @@ export default function AnalysisStep() {
 
   if (loading || !aiResult) {
     return (
-      <View style={styles.loadingScreen}>
-        <ActivityIndicator size="large" color={tokens.color.brand} />
-        <Text style={styles.loadingText}>Анализируем снимки…</Text>
-        <Text style={styles.loadingSub}>
-          Нейросеть оценивает {getComplaint(complaintId)?.label.toLowerCase()}
-        </Text>
-      </View>
+      <SafeAreaView style={styles.screen} edges={['top']}>
+        <View style={styles.loadingWrap}>
+          <View style={styles.loaderCircle}>
+            <ActivityIndicator size="large" color={tokens.color.info} />
+          </View>
+          <Text style={styles.loadingTitle}>Анализируем снимки…</Text>
+          <Text style={styles.loadingSub}>
+            Нейросеть оценивает: {getComplaint(complaintId)?.label.toLowerCase()}
+          </Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <ScreenHeader title="Предварительная оценка" onBack={goBack} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Предварительная оценка</Text>
-
         <View style={styles.complexityChip}>
+          <Sparkles size={16} color={tokens.color.warning} />
           <Text style={styles.complexityText}>
             Сложность: {COMPLEXITY_LABEL[aiResult.complexity]}
           </Text>
         </View>
 
-        {aiResult.summary ? (
-          <Text style={styles.summary}>{aiResult.summary}</Text>
-        ) : null}
+        {aiResult.summary ? <Text style={styles.summary}>{aiResult.summary}</Text> : null}
 
-        <Text style={styles.section}>Вероятные находки</Text>
-        {aiResult.findings.map((f, i) => (
-          <View key={i} style={styles.findingCard}>
-            <View style={styles.findingHead}>
-              <Text style={styles.findingTitle}>{f.title}</Text>
-              <Text style={styles.confidence}>{Math.round(f.confidence * 100)}%</Text>
-            </View>
-            {f.severity ? (
-              <View style={[styles.sevChip, sevStyle(f.severity)]}>
-                <Text style={[styles.sevText, sevTextStyle(f.severity)]}>
-                  {SEVERITY_LABEL[f.severity]}
-                </Text>
+        <SectionTitle style={styles.section}>Вероятные находки</SectionTitle>
+        <View style={styles.stack}>
+          {aiResult.findings.map((f, i) => (
+            <View key={i} style={styles.findingCard}>
+              <View style={styles.findingHead}>
+                <Text style={styles.findingTitle}>{f.title}</Text>
+                {f.severity ? (
+                  <View style={[styles.sevChip, { backgroundColor: SEV_COLORS[f.severity].bg }]}>
+                    <Text style={[styles.sevText, { color: SEV_COLORS[f.severity].text }]}>
+                      {SEVERITY_LABEL[f.severity]}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-            ) : null}
-            <Text style={styles.findingDetail}>{f.detail}</Text>
-          </View>
-        ))}
+              <View style={styles.confRow}>
+                <Text style={styles.confLabel}>уверенность</Text>
+                <Text style={styles.confLabel}>{Math.round(f.confidence * 100)}%</Text>
+              </View>
+              <View style={styles.barTrack}>
+                <View style={[styles.barFill, { width: `${Math.round(f.confidence * 100)}%` }]} />
+              </View>
+              <Text style={styles.findingNote}>{f.detail}</Text>
+            </View>
+          ))}
+        </View>
 
-        <Text style={styles.section}>Ориентировочный план</Text>
-        <View style={styles.manipCard}>
+        <SectionTitle style={styles.section}>Ориентировочный план</SectionTitle>
+        <View style={styles.planStack}>
           {aiResult.manipulations.map((m, i) => (
-            <Text key={i} style={styles.manipItem}>
-              •  {m}
-            </Text>
+            <View key={i} style={styles.planItem}>
+              <View style={styles.planCheck}>
+                <Text style={styles.planCheckText}>✓</Text>
+              </View>
+              <Text style={styles.planText}>{m}</Text>
+            </View>
           ))}
         </View>
 
         {aiResult.recommendation ? (
           <>
-            <Text style={styles.section}>Рекомендация</Text>
-            <View style={styles.recommendCard}>
-              <Text style={styles.recommendText}>{aiResult.recommendation}</Text>
-            </View>
+            <SectionTitle style={styles.section}>Рекомендация</SectionTitle>
+            <Text style={styles.recommend}>{aiResult.recommendation}</Text>
           </>
         ) : null}
 
         <View style={styles.disclaimer}>
+          <TriangleAlert size={20} color={tokens.color.warning} />
           <Text style={styles.disclaimerText}>
-            ⚠️ Это не диагноз, а информационная оценка для подбора вариантов лечения.
+            Это не диагноз, а информационная оценка для подбора вариантов лечения.
             Окончательный план лечения — после очного осмотра.
           </Text>
         </View>
       </ScrollView>
 
-      <View style={styles.footer}>
-        <Button label="Подобрать варианты лечения" onPress={() => router.push('/request/tender')} />
-      </View>
-    </View>
+      <StickyFooter>
+        <PillButton
+          label="Подобрать варианты лечения"
+          onPress={() => router.push('/request/tender')}
+        />
+      </StickyFooter>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  loadingScreen: {
-    flex: 1,
-    backgroundColor: tokens.color.background,
+  screen: { flex: 1, backgroundColor: tokens.color.background },
+  content: { paddingHorizontal: 20, paddingBottom: 24 },
+
+  loadingWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  loaderCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: tokens.color.infoSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: tokens.spacing.md,
-    padding: tokens.spacing.lg,
   },
-  loadingText: { fontSize: tokens.font.sizeLg, fontWeight: tokens.font.weightMedium, color: tokens.color.text },
-  loadingSub: { fontSize: tokens.font.sizeSm, color: tokens.color.textMuted, textAlign: 'center' },
+  loadingTitle: { marginTop: 24, fontSize: 20, fontFamily: fonts.extrabold, color: tokens.color.text },
+  loadingSub: {
+    marginTop: 8,
+    fontSize: 15,
+    fontFamily: fonts.semibold,
+    color: tokens.color.textMuted,
+    textAlign: 'center',
+  },
 
-  screen: { flex: 1, backgroundColor: tokens.color.background },
-  content: { padding: tokens.spacing.lg, paddingTop: tokens.spacing.xxl, gap: tokens.spacing.md },
-  title: { fontSize: tokens.font.sizeXl, fontWeight: tokens.font.weightBold, color: tokens.color.text },
   complexityChip: {
     alignSelf: 'flex-start',
-    backgroundColor: tokens.color.brandLight,
-    borderRadius: tokens.radius.pill,
-    paddingHorizontal: tokens.spacing.md,
-    paddingVertical: tokens.spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: tokens.color.warningSoft,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  complexityText: { color: tokens.color.brandDark, fontSize: tokens.font.sizeSm, fontWeight: tokens.font.weightMedium },
-  section: {
-    fontSize: tokens.font.sizeMd,
-    fontWeight: tokens.font.weightBold,
-    color: tokens.color.text,
-    marginTop: tokens.spacing.md,
-  },
-  summary: {
-    fontSize: tokens.font.sizeMd,
-    color: tokens.color.text,
-    lineHeight: 24,
-    marginTop: tokens.spacing.xs,
-  },
-  sevChip: {
-    alignSelf: 'flex-start',
-    borderRadius: tokens.radius.pill,
-    paddingHorizontal: tokens.spacing.sm,
-    paddingVertical: 2,
-  },
-  sevText: { fontSize: tokens.font.sizeXs, fontWeight: tokens.font.weightMedium },
-  recommendCard: {
-    backgroundColor: tokens.color.brandLight,
-    borderRadius: tokens.radius.md,
-    padding: tokens.spacing.md,
-  },
-  recommendText: { fontSize: tokens.font.sizeMd, color: tokens.color.brandDark, lineHeight: 22 },
+  complexityText: { fontSize: 14, fontFamily: fonts.bold, color: tokens.color.warning },
+  summary: { marginTop: 12, fontSize: 16, fontFamily: fonts.regular, color: tokens.color.text, lineHeight: 24 },
+
+  section: { marginTop: 24, marginBottom: 12 },
+  stack: { gap: 12 },
   findingCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: tokens.color.border,
     backgroundColor: tokens.color.white,
-    borderRadius: tokens.radius.md,
-    padding: tokens.spacing.md,
-    gap: tokens.spacing.xs,
-    ...tokens.shadow.card,
+    padding: 16,
   },
-  findingHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  findingTitle: { fontSize: tokens.font.sizeMd, fontWeight: tokens.font.weightMedium, color: tokens.color.text, flex: 1 },
-  confidence: { fontSize: tokens.font.sizeSm, color: tokens.color.brand, fontWeight: tokens.font.weightBold },
-  findingDetail: { fontSize: tokens.font.sizeSm, color: tokens.color.textMuted, lineHeight: 20 },
-  manipCard: {
+  findingHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  findingTitle: { flex: 1, fontSize: 15, fontFamily: fonts.bold, color: tokens.color.text, lineHeight: 20 },
+  sevChip: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  sevText: { fontSize: 12, fontFamily: fonts.bold },
+  confRow: { marginTop: 12, flexDirection: 'row', justifyContent: 'space-between' },
+  confLabel: { fontSize: 12, fontFamily: fonts.bold, color: tokens.color.textMuted },
+  barTrack: {
+    marginTop: 4,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: tokens.color.surface,
+    overflow: 'hidden',
+  },
+  barFill: { height: '100%', borderRadius: 999, backgroundColor: tokens.color.info },
+  findingNote: { marginTop: 12, fontSize: 14, fontFamily: fonts.regular, color: tokens.color.textMuted, lineHeight: 20 },
+
+  planStack: { gap: 8 },
+  planItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    borderRadius: 24,
     backgroundColor: tokens.color.white,
-    borderRadius: tokens.radius.md,
-    padding: tokens.spacing.md,
-    gap: tokens.spacing.xs,
-    ...tokens.shadow.card,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
-  manipItem: { fontSize: tokens.font.sizeMd, color: tokens.color.text, lineHeight: 26 },
+  planCheck: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: tokens.color.infoSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  planCheckText: { fontSize: 12, fontFamily: fonts.bold, color: tokens.color.info },
+  planText: { flex: 1, fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.text, lineHeight: 20 },
+
+  recommend: { fontSize: 16, fontFamily: fonts.regular, color: tokens.color.textMuted, lineHeight: 24 },
+
   disclaimer: {
-    backgroundColor: '#FFF7ED',
-    borderRadius: tokens.radius.md,
-    padding: tokens.spacing.md,
-    marginTop: tokens.spacing.md,
+    marginTop: 24,
+    flexDirection: 'row',
+    gap: 12,
+    borderRadius: 24,
+    backgroundColor: tokens.color.warningSoft,
+    padding: 16,
   },
-  disclaimerText: { fontSize: tokens.font.sizeSm, color: '#9A3412', lineHeight: 20 },
-  footer: {
-    padding: tokens.spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: tokens.color.border,
-  },
+  disclaimerText: { flex: 1, fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.text, lineHeight: 20 },
 });

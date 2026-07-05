@@ -1,64 +1,78 @@
 import { useRouter } from 'expo-router';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
-import { StepHeader } from '@/components/ui/StepHeader';
+import { PillButton, SmilesStepHeader, StickyFooter } from '@/components/smiles/ui';
 import { useRequest } from '@/features/request/RequestContext';
+import { useBackTo } from '@/hooks/useBackTo';
+import { fonts } from '@/theme/fonts';
 import { tokens } from '@/theme/tokens';
 
 export default function DescribeStep() {
   const router = useRouter();
+  const goBack = useBackTo('/request/photos');
   const { description, setDescription } = useRequest();
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={styles.content}>
-        <StepHeader title="Опишите симптомы" step={3} total={4} />
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <KeyboardAvoidingView
+        style={styles.flex1}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <SmilesStepHeader step={3} title="Опишите симптомы" onBack={goBack} />
+          <View style={styles.body}>
+            <Text style={styles.hint}>
+              Кратко: когда началось, что усиливает боль, что уже пробовали. Это помогает
+              врачам точнее оценить случай.
+            </Text>
+            <TextInput
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Например: ноет нижний зуб справа 3 дня, больно от холодного…"
+              placeholderTextColor={tokens.color.textMuted}
+              multiline
+              numberOfLines={7}
+              textAlignVertical="top"
+              style={styles.input}
+            />
+          </View>
+        </ScrollView>
 
-        <Text style={styles.hint}>
-          Кратко: когда началось, что усиливает боль, что уже пробовали. Это помогает
-          врачам точнее оценить случай.
-        </Text>
-
-        <TextInput
-          value={description}
-          onChangeText={setDescription}
-          placeholder="Например: ноет нижний зуб справа 3 дня, больно от холодного…"
-          placeholderTextColor={tokens.color.textMuted}
-          multiline
-          textAlignVertical="top"
-          style={styles.input}
-        />
-      </View>
-
-      <View style={styles.footer}>
-        <Button label="Получить AI-оценку" onPress={() => router.push('/request/analysis')} />
-      </View>
-    </KeyboardAvoidingView>
+        <StickyFooter>
+          <PillButton
+            label="Получить AI-оценку"
+            onPress={() => router.push('/request/analysis')}
+          />
+        </StickyFooter>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.color.background },
-  content: { flex: 1, padding: tokens.spacing.lg, paddingTop: tokens.spacing.xxl, gap: tokens.spacing.lg },
-  hint: { fontSize: tokens.font.sizeSm, color: tokens.color.textMuted, lineHeight: 22 },
+  flex1: { flex: 1 },
+  body: { paddingHorizontal: 20, paddingVertical: 16, gap: 16 },
+  hint: { fontSize: 15, fontFamily: fonts.regular, color: tokens.color.textMuted, lineHeight: 22 },
   input: {
-    flex: 1,
-    minHeight: 160,
-    backgroundColor: tokens.color.white,
-    borderRadius: tokens.radius.md,
-    padding: tokens.spacing.md,
-    fontSize: tokens.font.sizeMd,
-    color: tokens.color.text,
-    borderWidth: 1.5,
+    minHeight: 180,
+    borderRadius: 24,
+    borderWidth: 1,
     borderColor: tokens.color.border,
-  },
-  footer: {
-    padding: tokens.spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: tokens.color.border,
+    backgroundColor: tokens.color.white,
+    padding: 16,
+    fontSize: 14,
+    fontFamily: fonts.regular,
+    lineHeight: 22,
+    color: tokens.color.text,
   },
 });
