@@ -114,6 +114,3 @@ backend-go/
 supabase/functions/analyze/   Edge Function (Deno) для ИИ-анализа
 ```
 
-## Лицензия
-
-MIT — см. [LICENSE](LICENSE).
