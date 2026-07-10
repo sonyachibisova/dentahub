@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMILES — главная</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#1d64e8;
+    --ink:#111827;
+    --muted:#9aa3b2;
+    --line:#eef1f6;
+    --chip:#eef1f6;
+    --page:#eef1f6;
+    --card:#fbfcfe;
+    --red:#ef4444;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:var(--page);
+    color:var(--ink);
+    display:flex;justify-content:center;
+    min-height:100vh;
+  }
+  .app{
+    width:100%;max-width:420px;
+    background:var(--card);
+    min-height:100vh;
+    display:flex;flex-direction:column;
+    position:relative;overflow:hidden;
+  }
+  /* svg icon base */
+  .svic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:1em;height:1em;display:inline-block;vertical-align:-.15em;flex-shrink:0;}
+  .svic.fill{fill:currentColor;stroke:none;}
+  /* status bar */
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;color:var(--muted);
+    padding:16px 22px 0;
+  }
+  .statusbar .svic{width:15px;height:15px;vertical-align:-2px;}
+  /* header */
+  .header{
+    padding:18px 22px 6px;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .brand{font-size:12px;color:var(--muted);margin-bottom:4px;}
+  .hello{font-size:24px;font-weight:600;line-height:1.15;letter-spacing:-.01em;}
+  .avatar{
+    width:46px;height:46px;border-radius:50%;
+    background:var(--blue);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;
+    flex-shrink:0;cursor:pointer;border:none;font-family:inherit;
+    transition:box-shadow .15s ease,transform .1s ease;
+  }
+  .avatar:active{transform:scale(.94);}
+  .avatar.active{box-shadow:0 0 0 4px rgba(29,100,232,.18);}
+  .content{padding:14px 18px 0;flex:1;}
+  /* AI hero */
+  .hero{
+    background:var(--blue);border-radius:24px;padding:20px;color:#fff;
+    position:relative;overflow:hidden;
+    box-shadow:0 16px 30px rgba(29,100,232,.22);
+  }
+  .hero::after{content:"";position:absolute;right:-28px;top:-28px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.09);}
+  .hero .tag{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.06em;opacity:.85;}
+  .hero .tag .svic{width:13px;height:13px;}
+  .hero h2{font-size:20px;font-weight:500;margin-top:9px;line-height:1.25;position:relative;}
+  .hero .cta{
+    margin-top:16px;border:none;background:#fff;color:var(--blue);
+    padding:12px 20px;border-radius:14px;font-size:14px;font-weight:600;
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-family:inherit;
+    position:relative;transition:transform .15s ease;text-decoration:none;
+  }
+  .hero .cta .svic{width:16px;height:16px;}
+  .hero .cta:active{transform:scale(.97);}
+  /* quick grid */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;}
+  .tile{
+    background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;
+    cursor:pointer;transition:border-color .15s ease,transform .15s ease;text-decoration:none;color:inherit;display:block;
+  }
+  .tile:active{transform:scale(.98);}
+  .tile:hover{border-color:#dce1ea;}
+  .tile .ic{
+    width:40px;height:40px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;font-size:19px;
+  }
+  .tile .ic.red{background:#fdeceb;color:#e0503f;}
+  .tile .ic.blue{background:#eaf1fd;color:var(--blue);}
+  .tile .t{font-size:14px;font-weight:500;margin-top:13px;}
+  .tile .s{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  /* filter chips */
+  .chips{display:flex;gap:8px;margin-top:18px;overflow-x:auto;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{
+    border:1px solid var(--line);background:#fff;color:#5b6472;
+    border-radius:20px;padding:8px 17px;font-size:12.5px;white-space:nowrap;cursor:pointer;
+  }
+  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:500;}
+  /* doctor card */
+  .doctor{
+    margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:20px;
+    padding:15px;display:flex;align-items:center;gap:13px;cursor:pointer;
+    transition:border-color .15s ease;text-decoration:none;color:inherit;
+  }
+  .doctor:hover{border-color:#dce1ea;}
+  .doctor .ph{
+    width:50px;height:50px;border-radius:16px;background:#eef1f6;color:#5b6472;
+    display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;
+  }
+  .doctor .info{flex:1;min-width:0;}
+  .doctor .name{font-size:14.5px;font-weight:500;}
+  .doctor .spec{font-size:11.5px;color:var(--muted);margin-top:1px;}
+  .doctor .meta{font-size:11.5px;color:var(--blue);margin-top:3px;display:flex;align-items:center;gap:4px;}
+  .doctor .meta .svic{width:12px;height:12px;color:#f5b400;}
+  .doctor .go{
+    width:38px;height:38px;border-radius:12px;background:var(--blue);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;
+  }
+  .doctor .go .svic{width:18px;height:18px;}
+  /* tabbar */
+  .tabbar{
+    display:flex;justify-content:space-around;align-items:center;
+    padding:16px 28px calc(16px + env(safe-area-inset-bottom));
+    color:#c2c9d4;font-size:22px;margin-top:14px;
+    border-top:1px solid var(--line);
+    position:sticky;bottom:0;background:var(--card);
+  }
+  .tabbar a{color:inherit;display:flex;}
+  .tabbar .svic{cursor:pointer;}
+  .tabbar .svic.on{color:var(--ink);}
+  /* ===== profile dropdown ===== */
+  .scrim{
+    position:absolute;inset:0;background:rgba(17,24,39,.28);
+    opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease;z-index:20;
+  }
+  .scrim.show{opacity:1;visibility:visible;}
+  .menu{
+    position:absolute;top:66px;right:18px;width:252px;
+    background:#fff;border:1px solid var(--line);border-radius:18px;
+    box-shadow:0 18px 40px rgba(17,24,39,.18);overflow:hidden;z-index:21;
+    transform:scale(.96);transform-origin:top right;opacity:0;visibility:hidden;
+    transition:transform .16s ease,opacity .16s ease,visibility .16s ease;
+  }
+  .menu.show{transform:scale(1);opacity:1;visibility:visible;}
+  .menu .mhead{padding:15px;display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--line);}
+  .menu .mava{
+    width:42px;height:42px;border-radius:50%;background:#eaf1fd;color:var(--blue);
+    display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex-shrink:0;
+  }
+  .menu .mwho{flex:1;min-width:0;}
+  .menu .mname{font-size:14px;font-weight:600;}
+  .menu .mphone{font-size:11px;color:var(--muted);margin-top:1px;}
+  .menu .mrole{background:#eaf1fd;color:var(--blue);border-radius:8px;padding:3px 8px;font-size:10px;font-weight:500;flex-shrink:0;}
+  .menu .mlist{padding:5px;}
+  .menu .mi{
+    display:flex;align-items:center;gap:11px;padding:11px;border-radius:11px;
+    font-size:13.5px;color:var(--ink);cursor:pointer;text-decoration:none;
+    transition:background .12s ease;
+  }
+  .menu .mi:hover{background:#f5f7fa;}
+  .menu .mi .svic{width:18px;height:18px;color:#5b6472;}
+  .menu .mi span{flex:1;}
+  .menu .mi .chev{width:15px;height:15px;color:#c2c9d4;}
+  .menu .mi .badge{background:var(--blue);color:#fff;border-radius:9px;padding:1px 7px;font-size:10px;font-weight:600;}
+  .menu .mdiv{height:1px;background:var(--line);margin:0 5px;}
+  .menu .mi.danger{color:var(--red);font-weight:500;}
+  .menu .mi.danger .svic{color:var(--red);}
+  /* logout modal */
+  .modal{
+    position:absolute;inset:0;background:rgba(17,24,39,.4);z-index:30;
+    display:flex;align-items:center;justify-content:center;padding:26px;
+    opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease;
+  }
+  .modal.show{opacity:1;visibility:visible;}
+  .modal .box{
+    background:#fff;border-radius:22px;padding:24px 20px;text-align:center;width:100%;
+    box-shadow:0 20px 46px rgba(17,24,39,.25);transform:scale(.96);transition:transform .2s ease;
+  }
+  .modal.show .box{transform:scale(1);}
+  .modal .mic{
+    width:56px;height:56px;border-radius:50%;background:#fdeceb;color:var(--red);
+    display:inline-flex;align-items:center;justify-content:center;
+  }
+  .modal .mic .svic{width:26px;height:26px;}
+  .modal h3{font-size:18px;font-weight:600;margin-top:16px;}
+  .modal p{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:7px;}
+  .modal .out{
+    width:100%;border:none;background:var(--red);color:#fff;border-radius:14px;
+    padding:14px;font-size:14.5px;font-weight:600;font-family:inherit;cursor:pointer;margin-top:20px;
+  }
+  .modal .cancel{
+    width:100%;border:1px solid var(--line);background:#fff;color:#5b6472;border-radius:14px;
+    padding:13px;font-size:14px;font-weight:500;font-family:inherit;cursor:pointer;margin-top:10px;
+  }
+</style>
+</head>
+<body>
+  <!-- SVG sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a8 8 0 0 1 11.314 0"/><path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><path d="M6 7h11a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1 -.5 .5a.5 .5 0 0 0 -.5 .5v.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2"/><path d="M7 10l0 4"/><path d="M10 10l0 4"/><path d="M13 10l0 4"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/></symbol>
+    <symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M6 4h-1a1 1 0 0 0 -1 1v3.5a5.5 5.5 0 0 0 11 0v-3.5a1 1 0 0 0 -1 -1h-1"/><path d="M8 15a6 6 0 1 0 12 0v-3"/><path d="M20 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/></symbol>
+    <symbol id="i-user-heart" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h1.5"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.007a2.143 2.143 0 0 0 -.006 3.071l3.355 3.297z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M17 7l-10 10"/><path d="M8 7l9 0l0 9"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 7l6 -2l6 2l6 -2v13l-6 2l-6 -2l-6 2z"/><path d="M9 5v13"/><path d="M15 7v13"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1"/><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3z"/><path d="M16 5l3 3"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 16v.01"/><path d="M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"/><path d="M9 12h12l-3 -3"/><path d="M18 15l3 -3"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></symbol>
+  </svg>
+
+  <main class="app">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span><svg class="svic"><use href="#i-wifi"></use></svg>&nbsp;<svg class="svic"><use href="#i-battery"></use></svg></span>
+    </div>
+
+    <header class="header">
+      <div>
+        <div class="brand">SMILES</div>
+        <div class="hello">Здравствуйте,<br>Софья</div>
+      </div>
+      <button class="avatar" id="avatarBtn" aria-label="Профиль">СЧ</button>
+    </header>
+
+    <section class="content">
+      <div class="hero">
+        <div class="tag"><svg class="svic"><use href="#i-sparkles"></use></svg> AI-АНАЛИЗ</div>
+        <h2>Сфотографируйте зубы —<br>получите план и цену</h2>
+        <a class="cta" href="smiles-analysis.html"><svg class="svic"><use href="#i-camera"></use></svg> Начать анализ</a>
+      </div>
+
+      <div class="grid2">
+        <a class="tile" href="smiles-clinics.html">
+          <div class="ic red"><svg class="svic"><use href="#i-alert"></use></svg></div>
+          <div class="t">Острая боль</div>
+          <div class="s">приём сегодня →</div>
+        </a>
+        <a class="tile" href="smiles-clinics.html">
+          <div class="ic blue"><svg class="svic"><use href="#i-stethoscope"></use></svg></div>
+          <div class="t">Найти врача</div>
+          <div class="s">12 рядом →</div>
+        </a>
+      </div>
+
+      <div class="chips">
+        <div class="chip active">Все</div>
+        <div class="chip">Терапия</div>
+        <div class="chip">Хирургия</div>
+        <div class="chip">Гигиена</div>
+      </div>
+
+      <a class="doctor" href="smiles-clinic.html">
+        <div class="ph"><svg class="svic"><use href="#i-user-heart"></use></svg></div>
+        <div class="info">
+          <div class="name">Анна Верхова</div>
+          <div class="spec">Терапевт-стоматолог</div>
+          <div class="meta"><svg class="svic fill"><use href="#i-star"></use></svg> 4.9 · 300 м · от 1 500 ₽</div>
+        </div>
+        <div class="go"><svg class="svic"><use href="#i-arrow-up-right"></use></svg></div>
+      </a>
+    </section>
+
+    <nav class="tabbar">
+      <svg class="svic on" aria-label="Главная"><use href="#i-home"></use></svg>
+      <svg class="svic" aria-label="Записи"><use href="#i-calendar"></use></svg>
+      <svg class="svic" aria-label="Анализ фото"><use href="#i-camera"></use></svg>
+      <a href="smiles-clinics.html"><svg class="svic" aria-label="Клиники"><use href="#i-map"></use></svg></a>
+      <a href="smiles-profile.html"><svg class="svic" aria-label="Профиль"><use href="#i-user"></use></svg></a>
+    </nav>
+
+    <!-- SCRIM -->
+    <div class="scrim" id="scrim"></div>
+
+    <!-- PROFILE MENU -->
+    <div class="menu" id="menu">
+      <div class="mhead">
+        <div class="mava">СЧ</div>
+        <div class="mwho">
+          <div class="mname">Софья Чибисова</div>
+          <div class="mphone">+7 900 123-45-67</div>
+        </div>
+        <span class="mrole">Пациент</span>
+      </div>
+      <div class="mlist">
+        <a class="mi" href="smiles-profile-edit.html"><svg class="svic"><use href="#i-edit"></use></svg><span>Редактировать профиль</span><svg class="svic chev"><use href="#i-chevron-right"></use></svg></a>
+        <a class="mi" href="smiles-schedule.html"><svg class="svic"><use href="#i-calendar"></use></svg><span>Мои записи</span><span class="badge">2</span></a>
+        <a class="mi" href="smiles-analysis-result.html"><svg class="svic"><use href="#i-sparkles"></use></svg><span>Мои AI-оценки</span><svg class="svic chev"><use href="#i-chevron-right"></use></svg></a>
+        <a class="mi" href="smiles-settings.html"><svg class="svic"><use href="#i-settings"></use></svg><span>Настройки</span><svg class="svic chev"><use href="#i-chevron-right"></use></svg></a>
+        <a class="mi" href="#"><svg class="svic"><use href="#i-help"></use></svg><span>Помощь и поддержка</span><svg class="svic chev"><use href="#i-chevron-right"></use></svg></a>
+      </div>
+      <div class="mdiv"></div>
+      <div class="mlist">
+        <button class="mi danger" id="logoutBtn" style="width:100%;background:none;border:none;font-family:inherit;text-align:left;cursor:pointer;"><svg class="svic"><use href="#i-logout"></use></svg><span>Выйти из аккаунта</span></button>
+      </div>
+    </div>
+
+    <!-- LOGOUT MODAL -->
+    <div class="modal" id="modal">
+      <div class="box">
+        <div class="mic"><svg class="svic"><use href="#i-logout"></use></svg></div>
+        <h3>Выйти из аккаунта?</h3>
+        <p>Вы сможете войти снова в любой момент. Данные профиля сохранятся.</p>
+        <button class="out" onclick="location.href='smiles-start.html'">Выйти</button>
+        <button class="cancel" id="cancelBtn">Отмена</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const avatar = document.getElementById('avatarBtn');
+    const scrim = document.getElementById('scrim');
+    const menu = document.getElementById('menu');
+    const modal = document.getElementById('modal');
+
+    function openMenu(){ menu.classList.add('show'); scrim.classList.add('show'); avatar.classList.add('active'); }
+    function closeMenu(){ menu.classList.remove('show'); scrim.classList.remove('show'); avatar.classList.remove('active'); }
+
+    avatar.addEventListener('click', () => menu.classList.contains('show') ? closeMenu() : openMenu());
+    scrim.addEventListener('click', closeMenu);
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      closeMenu();
+      modal.classList.add('show');
+    });
+    document.getElementById('cancelBtn').addEventListener('click', () => modal.classList.remove('show'));
+    modal.addEventListener('click', e => { if(e.target === modal) modal.classList.remove('show'); });
+  </script>
+</body>
+</html>

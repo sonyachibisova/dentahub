@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMILES — ближайшие врачи</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#1d64e8;
+    --ink:#111827;
+    --muted:#9aa3b2;
+    --line:#eef1f6;
+    --page:#eef1f6;
+    --card:#fbfcfe;
+    --green:#16a34a;
+    --amber:#f59e0b;
+    --red:#ef4444;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:var(--page);color:var(--ink);
+    display:flex;justify-content:center;min-height:100vh;
+  }
+  .app{
+    width:100%;max-width:420px;background:var(--card);
+    min-height:100vh;display:flex;flex-direction:column;position:relative;
+  }
+  /* svg icon base */
+  .svic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:1em;height:1em;display:inline-block;vertical-align:-.15em;flex-shrink:0;}
+  .svic.fill{fill:currentColor;stroke:none;}
+  /* status bar */
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;color:var(--muted);padding:16px 22px 0;
+  }
+  .statusbar .svic{width:15px;height:15px;vertical-align:-2px;}
+  /* header */
+  .header{padding:16px 22px 6px;display:flex;align-items:center;gap:12px;}
+  .back{
+    width:38px;height:38px;border-radius:12px;background:#eef1f6;color:#5b6472;
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+    flex-shrink:0;cursor:pointer;border:none;font-family:inherit;transition:background .15s ease;
+  }
+  .back:active{background:#e3e8f0;}
+  .title{font-size:20px;font-weight:600;letter-spacing:-.01em;}
+  .content{padding:8px 18px 0;flex:1;}
+  /* search */
+  .search{
+    display:flex;align-items:center;gap:9px;background:#f2f4f8;
+    border-radius:14px;padding:12px 14px;font-size:14px;color:var(--muted);
+    cursor:text;margin-bottom:12px;
+  }
+  .search .svic{width:18px;height:18px;}
+  .search input{
+    border:none;background:transparent;flex:1;font-family:inherit;
+    font-size:14px;color:var(--ink);outline:none;
+  }
+  .search input::placeholder{color:var(--muted);}
+  /* segmented toggle */
+  .seg{display:flex;background:#eef1f6;border-radius:14px;padding:4px;margin-bottom:14px;}
+  .seg button{
+    flex:1;border:none;background:transparent;font-family:inherit;cursor:pointer;
+    font-size:13.5px;font-weight:500;color:#5b6472;padding:8px 0;border-radius:11px;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    transition:background .18s ease,color .18s ease;
+  }
+  .seg button .svic{width:16px;height:16px;}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(17,24,39,.08);}
+  /* filter chips */
+  .chips{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{
+    border:1px solid var(--line);background:#fff;color:#5b6472;
+    border-radius:20px;padding:8px 15px;font-size:12.5px;white-space:nowrap;cursor:pointer;
+    display:flex;align-items:center;gap:6px;transition:border-color .15s ease;
+  }
+  .chip .svic{width:14px;height:14px;}
+  .chip .cdot{width:8px;height:8px;border-radius:50%;background:var(--green);}
+  .chip.active{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:500;}
+  /* map view */
+  .mapwrap{display:none;margin-bottom:8px;}
+  .mapwrap.show{display:block;}
+  .map{
+    position:relative;height:230px;border-radius:20px;overflow:hidden;background:#e8eef6;
+    background-image:linear-gradient(#dde5f0 1px,transparent 1px),linear-gradient(90deg,#dde5f0 1px,transparent 1px);
+    background-size:38px 34px;
+  }
+  .pin{
+    position:absolute;width:22px;height:22px;border-radius:50% 50% 50% 0;
+    transform:rotate(-45deg);box-shadow:0 3px 6px rgba(0,0,0,.18);
+  }
+  .pin.g{background:var(--green);}.pin.a{background:var(--amber);}.pin.r{background:var(--red);}
+  .me{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 7px rgba(29,100,232,.2);}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin:10px 4px 4px;}
+  .legend span{display:flex;align-items:center;gap:5px;}
+  .ldot{width:9px;height:9px;border-radius:50%;}
+  .ldot.g{background:var(--green);}.ldot.a{background:var(--amber);}.ldot.r{background:var(--red);}
+  /* clinic card */
+  .list{display:none;flex-direction:column;gap:12px;}
+  .list.show{display:flex;}
+  .clinic{
+    background:#fff;border:1px solid var(--line);border-radius:20px;
+    padding:16px;position:relative;cursor:pointer;transition:border-color .15s ease;
+  }
+  .clinic:hover{border-color:#dce1ea;}
+  .clinic .fav{
+    position:absolute;right:14px;top:14px;font-size:20px;color:#d7dce4;cursor:pointer;
+    background:none;border:none;padding:0;transition:color .15s ease,transform .1s ease;
+  }
+  .clinic .fav.on{color:var(--red);}
+  .clinic .fav.on .svic{fill:currentColor;}
+  .clinic .fav:active{transform:scale(.85);}
+  .clinic .name{font-size:16px;font-weight:600;padding-right:32px;}
+  .clinic .addr{font-size:12px;color:var(--muted);margin-top:3px;}
+  .clinic .meta{
+    display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+    font-size:12.5px;color:#5b6472;margin-top:11px;
+  }
+  .clinic .meta .rate{color:var(--ink);font-weight:600;display:flex;align-items:center;gap:4px;}
+  .clinic .meta .rate .svic{color:#f5b400;width:14px;height:14px;}
+  .clinic .meta .cell{display:flex;align-items:center;gap:4px;}
+  .clinic .meta .cell .svic{width:14px;height:14px;}
+  .clinic .status{display:flex;align-items:center;gap:5px;font-weight:500;}
+  .clinic .status.free{color:var(--green);}
+  .clinic .status.mid{color:var(--amber);}
+  .clinic .status.busy{color:var(--red);}
+  .clinic .status .d{width:8px;height:8px;border-radius:50%;background:currentColor;}
+  .clinic .route{
+    display:inline-flex;align-items:center;gap:6px;margin-top:12px;
+    color:var(--blue);font-size:13px;font-weight:600;cursor:pointer;
+  }
+  .clinic .route .svic{width:16px;height:16px;}
+  /* --- ДОБАВЛЕНО: свободные слоты сегодня + запись --- */
+  .slotwrap{margin-top:13px;padding-top:13px;border-top:1px solid var(--line);}
+  .slotwrap .sfree{
+    display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);
+    font-weight:500;margin-bottom:9px;
+  }
+  .slotwrap .sfree .svic{width:14px;height:14px;}
+  .slots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .slot{
+    border:1px solid #dfe4ee;background:#fff;color:var(--ink);border-radius:12px;
+    padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
+    transition:background .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .slot.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .slot.more{color:var(--blue);font-weight:500;border-color:var(--line);}
+  .bookbtn{
+    width:100%;border:none;background:var(--blue);color:#fff;border-radius:14px;
+    padding:13px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    box-shadow:0 8px 18px rgba(29,100,232,.24);transition:transform .12s ease;
+  }
+  .bookbtn .svic{width:17px;height:17px;}
+  .bookbtn:active{transform:scale(.98);}
+  /* tabbar */
+  .tabbar{
+    display:flex;justify-content:space-around;align-items:center;
+    padding:16px 28px calc(16px + env(safe-area-inset-bottom));
+    color:#c2c9d4;font-size:22px;margin-top:16px;
+    border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card);
+  }
+  .tabbar .svic{cursor:pointer;}
+  .tabbar .svic.on{color:var(--ink);}
+</style>
+</head>
+<body>
+  <!-- SVG sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a8 8 0 0 1 11.314 0"/><path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><path d="M6 7h11a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1 -.5 .5a.5 .5 0 0 0 -.5 .5v.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2"/><path d="M7 10l0 4"/><path d="M10 10l0 4"/><path d="M13 10l0 4"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6l11 0"/><path d="M9 12l11 0"/><path d="M9 18l11 0"/><path d="M5 6l0 .01"/><path d="M5 12l0 .01"/><path d="M5 18l0 .01"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 7l6 -2l6 2l6 -2v13l-6 2l-6 -2l-6 2z"/><path d="M9 5v13"/><path d="M15 7v13"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></symbol>
+    <symbol id="i-navigation" viewBox="0 0 24 24"><path d="M12 3l7 18l-7 -4l-7 4z"/></symbol>
+    <symbol id="i-parking" viewBox="0 0 24 24"><path d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z"/><path d="M9 16v-8h3a2 2 0 0 1 0 4h-3"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></symbol>
+    <symbol id="i-calendar-plus" viewBox="0 0 24 24"><path d="M12.5 21h-6.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v6"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M16 19h6"/><path d="M19 16v6"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></symbol>
+  </svg>
+
+  <main class="app">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span><svg class="svic"><use href="#i-wifi"></use></svg>&nbsp;<svg class="svic"><use href="#i-battery"></use></svg></span>
+    </div>
+
+    <header class="header">
+      <button class="back" aria-label="Назад" onclick="history.back()"><svg class="svic"><use href="#i-chevron-left"></use></svg></button>
+      <div class="title">Ближайшие врачи</div>
+    </header>
+
+    <section class="content">
+      <label class="search">
+        <svg class="svic"><use href="#i-search"></use></svg>
+        <input type="text" placeholder="Поиск клиники или врача">
+      </label>
+
+      <div class="seg">
+        <button class="on" data-view="list"><svg class="svic"><use href="#i-list"></use></svg> Список</button>
+        <button data-view="map"><svg class="svic"><use href="#i-map"></use></svg> Карта</button>
+      </div>
+
+      <div class="chips">
+        <div class="chip active">Все</div>
+        <div class="chip"><span class="cdot"></span> Свободно</div>
+        <div class="chip"><svg class="svic"><use href="#i-parking"></use></svg> Парковка</div>
+        <div class="chip"><svg class="svic"><use href="#i-heart"></use></svg> Избранные</div>
+      </div>
+
+      <!-- MAP VIEW -->
+      <div class="mapwrap" id="mapView">
+        <div class="map">
+          <div class="pin g" style="left:28%;top:30%"></div>
+          <div class="pin a" style="left:62%;top:22%"></div>
+          <div class="pin r" style="left:48%;top:56%"></div>
+          <div class="pin g" style="left:80%;top:46%"></div>
+          <div class="pin a" style="left:20%;top:66%"></div>
+          <div class="me" style="left:44%;top:52%"></div>
+        </div>
+        <div class="legend">
+          <span><i class="ldot g"></i> свободно</span>
+          <span><i class="ldot a"></i> умеренно</span>
+          <span><i class="ldot r"></i> загружено</span>
+        </div>
+      </div>
+
+      <!-- LIST VIEW -->
+      <div class="list show" id="listView">
+        <article class="clinic">
+          <button class="fav on" aria-label="В избранное"><svg class="svic"><use href="#i-heart"></use></svg></button>
+          <div class="name">Клиника «Дентал-Люкс»</div>
+          <div class="addr">ул. Баумана, 12 · Вахитовский · 1.2 км</div>
+          <div class="meta">
+            <span class="rate"><svg class="svic fill"><use href="#i-star"></use></svg> 4.9</span>
+            <span class="cell"><svg class="svic"><use href="#i-clock"></use></svg> 6 мин</span>
+            <span class="cell"><svg class="svic"><use href="#i-parking"></use></svg> парковка</span>
+            <span class="status free"><span class="d"></span> свободно</span>
+          </div>
+          <div class="route"><svg class="svic"><use href="#i-navigation"></use></svg> Маршрут</div>
+          <div class="slotwrap">
+            <div class="sfree"><svg class="svic"><use href="#i-clock"></use></svg> Свободно сегодня</div>
+            <div class="slots">
+              <button class="slot on">15:30</button>
+              <button class="slot">16:10</button>
+              <button class="slot">17:00</button>
+              <button class="slot more">ещё →</button>
+            </div>
+            <button class="bookbtn"><svg class="svic"><use href="#i-calendar-plus"></use></svg> <span class="bt">Записаться на 15:30</span></button>
+          </div>
+        </article>
+
+        <article class="clinic">
+          <button class="fav" aria-label="В избранное"><svg class="svic"><use href="#i-heart"></use></svg></button>
+          <div class="name">Стоматология «Жемчуг»</div>
+          <div class="addr">пр. Победы, 45 · Советский · 2.4 км</div>
+          <div class="meta">
+            <span class="rate"><svg class="svic fill"><use href="#i-star"></use></svg> 4.7</span>
+            <span class="cell"><svg class="svic"><use href="#i-clock"></use></svg> 11 мин</span>
+            <span class="cell"><svg class="svic"><use href="#i-parking"></use></svg> парковка</span>
+            <span class="status mid"><span class="d"></span> средняя</span>
+          </div>
+          <div class="route"><svg class="svic"><use href="#i-navigation"></use></svg> Маршрут</div>
+          <div class="slotwrap">
+            <div class="sfree"><svg class="svic"><use href="#i-clock"></use></svg> Свободно сегодня</div>
+            <div class="slots">
+              <button class="slot on">16:15</button>
+              <button class="slot">17:40</button>
+              <button class="slot">19:00</button>
+              <button class="slot more">ещё →</button>
+            </div>
+            <button class="bookbtn"><svg class="svic"><use href="#i-calendar-plus"></use></svg> <span class="bt">Записаться на 16:15</span></button>
+          </div>
+        </article>
+
+        <article class="clinic">
+          <button class="fav" aria-label="В избранное"><svg class="svic"><use href="#i-heart"></use></svg></button>
+          <div class="name">Центр «Улыбка+»</div>
+          <div class="addr">ул. Кремлёвская, 8 · Вахитовский · 0.8 км</div>
+          <div class="meta">
+            <span class="rate"><svg class="svic fill"><use href="#i-star"></use></svg> 4.8</span>
+            <span class="cell"><svg class="svic"><use href="#i-clock"></use></svg> 4 мин</span>
+            <span class="status free"><span class="d"></span> свободно</span>
+          </div>
+          <div class="route"><svg class="svic"><use href="#i-navigation"></use></svg> Маршрут</div>
+          <div class="slotwrap">
+            <div class="sfree"><svg class="svic"><use href="#i-clock"></use></svg> Свободно сегодня</div>
+            <div class="slots">
+              <button class="slot on">17:00</button>
+              <button class="slot">18:20</button>
+              <button class="slot more">ещё →</button>
+            </div>
+            <button class="bookbtn"><svg class="svic"><use href="#i-calendar-plus"></use></svg> <span class="bt">Записаться на 17:00</span></button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <nav class="tabbar">
+      <svg class="svic" aria-label="Главная"><use href="#i-home"></use></svg>
+      <svg class="svic" aria-label="Записи"><use href="#i-calendar"></use></svg>
+      <svg class="svic" aria-label="Анализ фото"><use href="#i-camera"></use></svg>
+      <svg class="svic on" aria-label="Клиники"><use href="#i-map"></use></svg>
+      <svg class="svic" aria-label="Профиль"><use href="#i-user"></use></svg>
+    </nav>
+  </main>
+
+  <script>
+    const segBtns = document.querySelectorAll('.seg button');
+    const listView = document.getElementById('listView');
+    const mapView = document.getElementById('mapView');
+    segBtns.forEach(b => b.addEventListener('click', () => {
+      segBtns.forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      const map = b.dataset.view === 'map';
+      mapView.classList.toggle('show', map);
+      listView.classList.toggle('show', !map);
+    }));
+    document.querySelectorAll('.fav').forEach(f =>
+      f.addEventListener('click', e => { e.stopPropagation(); f.classList.toggle('on'); }));
+
+    // выбор слота внутри карточки обновляет кнопку записи
+    document.querySelectorAll('.clinic').forEach(card => {
+      const bt = card.querySelector('.bookbtn .bt');
+      card.querySelectorAll('.slot:not(.more)').forEach(s => {
+        s.addEventListener('click', e => {
+          e.stopPropagation();
+          card.querySelectorAll('.slot').forEach(x => x.classList.remove('on'));
+          s.classList.add('on');
+          if (bt) bt.textContent = 'Записаться на ' + s.textContent.trim();
+        });
+      });
+      card.querySelectorAll('.slot.more, .bookbtn, .route').forEach(el =>
+        el.addEventListener('click', e => e.stopPropagation()));
+    });
+
+    document.querySelectorAll('.clinic').forEach(c =>
+      c.addEventListener('click', () => location.href = 'smiles-clinic.html'));
+  </script>
+</body>
+</html>

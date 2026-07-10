@@ -1,4 +1,15 @@
-import { Check, MapPin } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import {
+  ChevronLeft,
+  Circle,
+  Clock,
+  Droplet,
+  Ellipsis,
+  Frown,
+  Search,
+  Zap,
+} from 'lucide-react-native';
+import type { ComponentType } from 'react';
 import { useState } from 'react';
 import {
   Pressable,
@@ -10,292 +21,258 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BackButton, PillButton, Stars, StickyFooter } from '@/components/smiles/ui';
-import {
-  PAIN_COMPLAINTS,
-  URGENT_DOCTORS,
-  type UrgentDoctor,
-} from '@/features/emergency/urgentDoctors';
-import { useBackTo } from '@/hooks/useBackTo';
-import { fonts } from '@/theme/fonts';
-import { tokens } from '@/theme/tokens';
+import { ToothOutline } from '@/components/smiles/front-icons';
+import { front } from '@/theme/front';
+
+/**
+ * Острая боль — перенос макета «фронт/smiles-emergency.html» 1-в-1.
+ * Синий hero, сетка симптомов, описание, кнопка «Найти врача сейчас».
+ */
+type Symptom = {
+  id: string;
+  label: string;
+  icon: ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+};
+
+const SYMPTOMS: Symptom[] = [
+  { id: 'pain', label: 'Сильная острая боль', icon: Zap },
+  { id: 'flux', label: 'Флюс / отёк', icon: Frown },
+  { id: 'trauma', label: 'Травма зуба', icon: ToothOutline },
+  { id: 'filling', label: 'Выпала пломба / коронка', icon: Circle },
+  { id: 'bleed', label: 'Кровотечение', icon: Droplet },
+  { id: 'other', label: 'Другое', icon: Ellipsis },
+];
 
 export default function EmergencyScreen() {
-  const goBack = useBackTo('/');
-  const [phase, setPhase] = useState<'form' | 'results' | 'booked'>('form');
-  const [complaint, setComplaint] = useState<string>();
-  const [description, setDescription] = useState('');
-  const [booked, setBooked] = useState<UrgentDoctor>();
+  const router = useRouter();
+  const f = front.color;
+  const [active, setActive] = useState('pain');
+  const [note, setNote] = useState('');
 
-  if (phase === 'booked' && booked) {
-    return (
-      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-        <View style={styles.doneWrap}>
-          <View style={styles.successCircle}>
-            <Check size={40} color={tokens.color.white} strokeWidth={3} />
-          </View>
-          <Text style={styles.doneTitle}>Вы записаны на срочный приём</Text>
-          <Text style={styles.doneName}>{booked.name}</Text>
-          <Text style={styles.doneSlot}>
-            {booked.nextSlot} · {booked.clinic}
-          </Text>
-          <Text style={styles.doneNote}>
-            Клиника предупреждена, что случай срочный. Вам придёт напоминание и маршрут.
-          </Text>
-        </View>
-        <StickyFooter>
-          <PillButton variant="success" label="На главную" onPress={goBack} />
-        </StickyFooter>
-      </SafeAreaView>
-    );
-  }
-
-  if (phase === 'results') {
-    return (
-      <View style={styles.screen}>
-        <SafeAreaView edges={['top']} style={styles.headerRed}>
-          <View style={styles.headerRow}>
-            <BackButton tone="light" onPress={() => setPhase('form')} />
-            <View style={styles.flex1}>
-              <Text style={styles.headerTitle}>Ближайшие врачи сейчас</Text>
-              <Text style={styles.headerSub}>
-                Принимают сегодня · приоритетная обработка
-              </Text>
+  return (
+    <View style={styles.app}>
+      <View style={styles.appInner}>
+        {/* blue hero */}
+        <SafeAreaView edges={['top']} style={styles.heroSafe}>
+          <View style={styles.hero}>
+            <View style={styles.heroBlob} />
+            <View style={styles.topbar}>
+              <Pressable
+                onPress={() => router.back()}
+                style={({ pressed }) => [styles.icobtn, pressed && styles.pressed]}
+                accessibilityLabel="Назад"
+              >
+                <ChevronLeft size={20} color={f.white} strokeWidth={2} />
+              </Pressable>
+            </View>
+            <Text style={styles.heroName}>Острая боль</Text>
+            <Text style={styles.heroSub}>
+              Быстро подберём врача, который примет вас сегодня
+            </Text>
+            <View style={styles.urg}>
+              <Clock size={14} color={f.white} strokeWidth={2} />
+              <Text style={styles.urgText}>Приоритетная обработка</Text>
             </View>
           </View>
         </SafeAreaView>
-        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-          {URGENT_DOCTORS.map((d) => (
-            <View key={d.id} style={styles.docCard}>
-              <View style={styles.docHead}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{d.name.charAt(0)}</Text>
-                </View>
-                <View style={styles.flex1}>
-                  <Text style={styles.docName}>{d.name}</Text>
-                  <Text style={styles.docClinic}>{d.clinic}</Text>
-                </View>
-                <Stars rating={d.rating} />
-              </View>
-              <View style={styles.docMeta}>
-                <View style={styles.metaPinRow}>
-                  <MapPin size={16} color={tokens.color.textMuted} />
-                  <Text style={styles.metaPin}>
-                    {d.distanceKm} км · {d.etaMin} мин
-                  </Text>
-                </View>
-                <Text style={styles.slotChip}>{d.nextSlot}</Text>
-              </View>
-              <Pressable
-                style={({ pressed }) => [styles.urgentBtn, pressed && styles.pressed]}
-                onPress={() => {
-                  setBooked(d);
-                  setPhase('booked');
-                }}
-              >
-                <Text style={styles.urgentBtnText}>Записаться срочно</Text>
-              </Pressable>
-            </View>
-          ))}
-        </ScrollView>
-      </View>
-    );
-  }
 
-  // phase === 'form'
-  return (
-    <View style={styles.screen}>
-      <SafeAreaView edges={['top']} style={styles.headerRed}>
-        <View style={styles.headerRow}>
-          <BackButton tone="light" onPress={goBack} />
-          <View style={styles.flex1}>
-            <Text style={styles.headerTitle}>🚨 Острая боль</Text>
-            <Text style={styles.headerSub}>
-              Быстро подберём врача, который примет вас сегодня.
-            </Text>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={styles.qh}>Что случилось?</Text>
+          <View style={styles.grid}>
+            {SYMPTOMS.map((s) => {
+              const on = s.id === active;
+              const Icon = s.icon;
+              return (
+                <Pressable
+                  key={s.id}
+                  onPress={() => setActive(s.id)}
+                  style={[styles.tile, on && styles.tileOn]}
+                >
+                  <View style={[styles.tileIc, on && styles.tileIcOn]}>
+                    <Icon
+                      size={22}
+                      color={on ? f.blue : f.softText}
+                      strokeWidth={2}
+                    />
+                  </View>
+                  <Text style={styles.tileText}>{s.label}</Text>
+                </Pressable>
+              );
+            })}
           </View>
-        </View>
-      </SafeAreaView>
 
-      <ScrollView contentContainerStyle={styles.formContent} showsVerticalScrollIndicator={false}>
-        <Text style={styles.h2}>Что случилось?</Text>
-        <View style={styles.grid}>
-          {PAIN_COMPLAINTS.map((c) => {
-            const active = c.id === complaint;
-            return (
-              <Pressable
-                key={c.id}
-                onPress={() => setComplaint(c.id)}
-                style={[styles.card, active && styles.cardActive]}
-              >
-                <Text style={styles.emoji}>{c.emoji}</Text>
-                <Text style={styles.cardLabel}>{c.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+          <Text style={[styles.qh, styles.qhGap]}>
+            Коротко опишите <Text style={styles.qhSpan}>(необязательно)</Text>
+          </Text>
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder="Например: резкая боль справа снизу, отдаёт в ухо…"
+            placeholderTextColor={f.muted}
+            multiline
+            style={styles.ta}
+          />
+        </ScrollView>
 
-        <Text style={styles.h2}>
-          Коротко опишите <Text style={styles.optional}>(необязательно)</Text>
-        </Text>
-        <TextInput
-          value={description}
-          onChangeText={setDescription}
-          placeholder="Например: резкая боль справа снизу, отдаёт в ухо…"
-          placeholderTextColor={tokens.color.textMuted}
-          multiline
-          numberOfLines={3}
-          textAlignVertical="top"
-          style={styles.input}
-        />
-      </ScrollView>
-
-      <StickyFooter>
-        <PillButton
-          variant="danger"
-          label="Найти врача сейчас"
-          disabled={!complaint}
-          onPress={() => setPhase('results')}
-        />
-      </StickyFooter>
+        {/* sticky footer */}
+        <SafeAreaView edges={['bottom']} style={styles.book}>
+          <Pressable
+            onPress={() => router.push('/emergency-doctors')}
+            style={({ pressed }) => [styles.bookBtn, pressed && styles.pressed]}
+          >
+            <Search size={18} color={f.white} strokeWidth={2} />
+            <Text style={styles.bookText}>Найти врача сейчас</Text>
+          </Pressable>
+        </SafeAreaView>
+      </View>
     </View>
   );
 }
 
+const f = front.color;
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: tokens.color.background },
-  flex1: { flex: 1 },
-  pressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
+  app: { flex: 1, backgroundColor: f.card },
+  appInner: { flex: 1, width: '100%', maxWidth: 420, alignSelf: 'center' },
 
-  headerRed: { backgroundColor: tokens.color.danger },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingTop: 4,
-    paddingBottom: 20,
-  },
-  headerTitle: { fontSize: 18, fontFamily: fonts.extrabold, color: tokens.color.white },
-  headerSub: {
-    marginTop: 2,
-    fontSize: 14,
-    fontFamily: fonts.semibold,
-    color: 'rgba(255,255,255,0.9)',
-    lineHeight: 20,
-  },
-
-  formContent: { paddingHorizontal: 20, paddingVertical: 20 },
-  h2: { fontSize: 18, fontFamily: fonts.extrabold, color: tokens.color.text, marginTop: 20 },
-  optional: { fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
-  card: {
-    width: '47.5%',
-    flexGrow: 1,
-    borderRadius: 24,
-    borderWidth: 2,
-    borderColor: tokens.color.border,
-    backgroundColor: tokens.color.white,
-    padding: 16,
-    gap: 8,
-  },
-  cardActive: { borderColor: tokens.color.danger, backgroundColor: 'rgba(239,68,68,0.05)' },
-  emoji: { fontSize: 24 },
-  cardLabel: { fontSize: 14, fontFamily: fonts.bold, color: tokens.color.text, lineHeight: 18 },
-  input: {
-    marginTop: 12,
-    minHeight: 92,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: tokens.color.border,
-    backgroundColor: tokens.color.white,
-    padding: 16,
-    fontSize: 14,
-    fontFamily: fonts.regular,
-    color: tokens.color.text,
-  },
-
-  list: { paddingHorizontal: 20, paddingVertical: 16, gap: 12 },
-  docCard: {
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: tokens.color.border,
-    backgroundColor: tokens.color.white,
-    padding: 16,
-  },
-  docHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: tokens.color.clientSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontSize: 18, fontFamily: fonts.extrabold, color: tokens.color.client },
-  docName: { fontSize: 15, fontFamily: fonts.extrabold, color: tokens.color.text },
-  docClinic: { fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted, marginTop: 2 },
-  docMeta: {
-    marginTop: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  metaPinRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaPin: { fontSize: 14, fontFamily: fonts.semibold, color: tokens.color.textMuted },
-  slotChip: {
-    fontSize: 14,
-    fontFamily: fonts.bold,
-    color: tokens.color.danger,
-    backgroundColor: 'rgba(239,68,68,0.1)',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
+  heroSafe: { backgroundColor: f.blue },
+  hero: {
+    backgroundColor: f.blue,
+    borderBottomLeftRadius: 26,
+    borderBottomRightRadius: 26,
+    paddingHorizontal: 22,
+    paddingTop: 14,
+    paddingBottom: 22,
     overflow: 'hidden',
+    shadowColor: f.blue,
+    shadowOpacity: 0.22,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 16 },
+    elevation: 8,
   },
-  urgentBtn: {
-    marginTop: 12,
-    borderRadius: 999,
-    backgroundColor: tokens.color.danger,
-    paddingVertical: 12,
+  heroBlob: {
+    position: 'absolute',
+    right: -30,
+    top: -30,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  topbar: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  icobtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  urgentBtnText: { fontSize: 15, fontFamily: fonts.extrabold, color: tokens.color.white },
+  heroName: {
+    fontSize: 21,
+    fontFamily: front.font.semibold,
+    color: f.white,
+    letterSpacing: -0.2,
+  },
+  heroSub: {
+    fontSize: 12.5,
+    color: f.white,
+    opacity: 0.92,
+    marginTop: 5,
+    maxWidth: 280,
+    fontFamily: front.font.regular,
+  },
+  urg: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    marginTop: 14,
+  },
+  urgText: { fontSize: 12, color: f.white, fontFamily: front.font.regular },
 
-  doneWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
+  content: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 20 },
+  qh: {
+    fontSize: 16,
+    fontFamily: front.font.semibold,
+    color: f.ink,
+    marginHorizontal: 2,
+    marginBottom: 13,
   },
-  successCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: tokens.color.success,
+  qhGap: { marginTop: 22 },
+  qhSpan: { color: f.muted, fontSize: 12.5, fontFamily: front.font.regular },
+
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 11 },
+  tile: {
+    width: '48%',
+    flexGrow: 1,
+    borderWidth: 1,
+    borderColor: f.line,
+    backgroundColor: f.white,
+    borderRadius: 18,
+    padding: 15,
+  },
+  tileOn: { borderColor: f.blue, backgroundColor: '#f4f8fe' },
+  tileIc: {
+    width: 44,
+    height: 44,
+    borderRadius: 13,
+    backgroundColor: f.line,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: tokens.color.success,
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
+    marginBottom: 11,
+  },
+  tileIcOn: { backgroundColor: f.blueSoft },
+  tileText: {
+    fontSize: 13.5,
+    fontFamily: front.font.medium,
+    color: f.ink,
+    lineHeight: 18,
+  },
+
+  ta: {
+    borderWidth: 1,
+    borderColor: f.line,
+    backgroundColor: f.field,
+    borderRadius: 14,
+    padding: 14,
+    fontSize: 13.5,
+    color: f.ink,
+    minHeight: 88,
+    textAlignVertical: 'top',
+    fontFamily: front.font.regular,
+  },
+
+  book: {
+    backgroundColor: f.card,
+    borderTopWidth: 1,
+    borderTopColor: f.line,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 12,
+  },
+  bookBtn: {
+    backgroundColor: f.blue,
+    borderRadius: 16,
+    paddingVertical: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: f.blue,
+    shadowOpacity: 0.28,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 10 },
     elevation: 6,
   },
-  doneTitle: {
-    marginTop: 24,
-    fontSize: 24,
-    fontFamily: fonts.extrabold,
-    color: tokens.color.text,
-    textAlign: 'center',
-  },
-  doneName: { marginTop: 12, fontSize: 20, fontFamily: fonts.extrabold, color: tokens.color.client },
-  doneSlot: { marginTop: 4, fontSize: 15, fontFamily: fonts.semibold, color: tokens.color.textMuted },
-  doneNote: {
-    marginTop: 16,
-    fontSize: 15,
-    fontFamily: fonts.regular,
-    lineHeight: 22,
-    color: tokens.color.textMuted,
-    textAlign: 'center',
-  },
+  bookText: { fontSize: 15, fontFamily: front.font.semibold, color: f.white },
+
+  pressed: { opacity: 0.92, transform: [{ scale: 0.98 }] },
 });

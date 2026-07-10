@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMILES — расписание</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#1d64e8;
+    --ink:#111827;
+    --muted:#9aa3b2;
+    --line:#eef1f6;
+    --page:#eef1f6;
+    --card:#fbfcfe;
+    --green:#16a34a;
+    --amber:#f59e0b;
+    --red:#ef4444;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:var(--page);color:var(--ink);
+    display:flex;justify-content:center;min-height:100vh;
+  }
+  .app{
+    width:100%;max-width:420px;background:var(--card);
+    min-height:100vh;display:flex;flex-direction:column;position:relative;overflow:hidden;
+  }
+  .svic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:1em;height:1em;display:inline-block;vertical-align:-.15em;flex-shrink:0;}
+  .svic.fill{fill:currentColor;stroke:none;}
+  .statusbar{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);padding:16px 22px 0;}
+  .statusbar .svic{width:15px;height:15px;vertical-align:-2px;}
+  .header{padding:16px 22px 6px;display:flex;align-items:center;gap:12px;}
+  .back{width:38px;height:38px;border-radius:12px;background:#eef1f6;color:#5b6472;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;cursor:pointer;border:none;font-family:inherit;transition:background .15s ease;}
+  .back:active{background:#e3e8f0;}
+  .title{font-size:20px;font-weight:600;letter-spacing:-.01em;}
+  .content{padding:8px 18px 0;flex:1;}
+  .seg{display:flex;background:#eef1f6;border-radius:14px;padding:4px;margin-bottom:14px;}
+  .seg button{flex:1;border:none;background:transparent;font-family:inherit;cursor:pointer;font-size:13.5px;font-weight:500;color:#5b6472;padding:9px 0;border-radius:11px;transition:background .18s ease,color .18s ease;}
+  .seg button.on{background:var(--blue);color:#fff;}
+  .hint{font-size:11.5px;color:var(--muted);margin-bottom:14px;line-height:1.4;}
+
+  /* ===== DAY VIEW ===== */
+  .view{display:none;}
+  .view.show{display:block;}
+  .strip{display:flex;gap:6px;margin-bottom:16px;}
+  .strip .d{flex:1;border-radius:14px;padding:9px 0;text-align:center;background:#fff;border:1px solid var(--line);cursor:pointer;transition:border-color .15s ease;}
+  .strip .d:hover{border-color:#dce1ea;}
+  .strip .d span{font-size:10.5px;color:var(--muted);display:block;}
+  .strip .d b{font-size:14px;font-weight:600;display:block;margin-top:2px;}
+  .strip .d .pipe{width:5px;height:5px;border-radius:50%;background:var(--blue);margin:4px auto 0;}
+  .strip .d.on{background:var(--blue);border-color:var(--blue);}
+  .strip .d.on span,.strip .d.on b{color:#fff;}
+  .strip .d.on .pipe{background:#fff;}
+  .strip .d .pipe.hidden{visibility:hidden;}
+  .grp{font-size:13px;font-weight:600;margin:4px 2px 10px;}
+  .appt{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 14px 14px 18px;margin-bottom:10px;position:relative;display:flex;gap:14px;overflow:hidden;}
+  .appt .bar{position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--blue);}
+  .appt .bar.man{background:#c2c9d4;}
+  .appt .tcol{width:48px;flex-shrink:0;}
+  .appt .tcol b{font-size:14px;font-weight:600;color:var(--ink);display:block;}
+  .appt .tcol span{font-size:10.5px;color:var(--muted);}
+  .appt .body{flex:1;min-width:0;}
+  .appt .nm{font-size:14px;font-weight:600;padding-right:22px;}
+  .appt .pt{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .appt .del{position:absolute;right:12px;top:12px;color:#d7dce4;font-size:17px;background:none;border:none;cursor:pointer;padding:0;transition:color .15s ease;}
+  .appt .del:hover{color:var(--red);}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;background:#eaf1fd;color:var(--blue);border-radius:9px;padding:3px 9px;font-weight:500;margin-top:9px;}
+  .pill .svic{width:13px;height:13px;}
+  .pill.man{background:#f2f4f8;color:var(--muted);}
+
+  /* ===== WEEK VIEW ===== */
+  .ghead{display:grid;grid-template-columns:30px repeat(7,1fr);gap:3px;margin-bottom:6px;}
+  .ghead .dh{text-align:center;font-size:10px;color:var(--muted);}
+  .ghead .dh b{display:block;font-size:12.5px;color:var(--ink);font-weight:600;margin-top:1px;}
+  .ghead .dh.on b{color:#fff;background:var(--blue);width:22px;height:22px;line-height:22px;border-radius:50%;margin:1px auto 0;}
+  .gbody{display:grid;grid-template-columns:30px repeat(7,1fr);gap:3px;position:relative;}
+  .axis{position:relative;height:351px;}
+  .axis .t{position:absolute;right:4px;font-size:9.5px;color:var(--muted);transform:translateY(-5px);}
+  .daycol{position:relative;height:351px;background:#f6f8fb;border-radius:8px;background-image:repeating-linear-gradient(#edf0f5 0,#edf0f5 1px,transparent 1px,transparent 39px);cursor:pointer;}
+  .ev{position:absolute;left:2px;right:2px;border-radius:7px;background:var(--blue);color:#fff;padding:3px 4px;font-size:8.5px;line-height:1.15;overflow:hidden;box-shadow:0 2px 5px rgba(29,100,232,.25);}
+  .ev.soft{background:#eaf1fd;color:var(--blue);box-shadow:none;}
+  .ev.draft{background:rgba(29,100,232,.1);border:1.5px dashed var(--blue);color:var(--blue);box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .ev.draft .svic{width:14px;height:14px;}
+  .ev b{font-size:9px;font-weight:600;display:block;}
+  .weeknote{font-size:10px;color:var(--muted);text-align:center;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:5px;}
+  .weeknote .svic{width:13px;height:13px;}
+
+  /* quick-add popover */
+  .qpop{position:absolute;left:22px;right:22px;top:120px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 36px rgba(17,24,39,.2);padding:14px;z-index:15;display:none;}
+  .qpop.show{display:block;}
+  .qpop .qt{font-size:14px;font-weight:600;}
+  .qpop .qs{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .qpop .qf{border:1px solid var(--line);border-radius:11px;padding:9px 11px;display:flex;align-items:center;gap:8px;margin-top:9px;font-size:12.5px;color:var(--muted);}
+  .qpop .qf .svic{width:16px;height:16px;color:#5b6472;}
+  .qpop .qf .svic.b{color:var(--blue);}
+  .qpop .qrow{display:flex;gap:9px;margin-top:13px;}
+  .qpop .qrow button{flex:1;border-radius:12px;padding:10px;font-size:13px;font-family:inherit;cursor:pointer;}
+  .qpop .qcancel{border:1px solid var(--line);background:#fff;color:#5b6472;font-weight:500;}
+  .qpop .qnext{border:none;background:var(--blue);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;}
+  .qpop .qnext .svic{width:14px;height:14px;}
+
+  /* sticky add */
+  .addwrap{position:sticky;bottom:0;background:var(--card);padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);margin-top:16px;}
+  .addwrap button{width:100%;border:none;background:var(--blue);color:#fff;border-radius:16px;padding:15px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px rgba(29,100,232,.28);transition:transform .12s ease;}
+  .addwrap button .svic{width:18px;height:18px;}
+  .addwrap button:active{transform:scale(.98);}
+
+  /* ===== add sheet ===== */
+  .scrim{position:absolute;inset:0;background:rgba(17,24,39,.35);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s ease;z-index:30;}
+  .scrim.show{opacity:1;visibility:visible;}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -10px 30px rgba(17,24,39,.15);z-index:31;transform:translateY(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);max-height:92%;display:flex;flex-direction:column;}
+  .sheet.show{transform:translateY(0);}
+  .handle{width:38px;height:4px;border-radius:2px;background:#e5eaf2;margin:10px auto 0;flex-shrink:0;}
+  .sheet-h{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 6px;flex-shrink:0;}
+  .sheet-h span{font-size:17px;font-weight:600;}
+  .sheet-x{width:30px;height:30px;border-radius:10px;background:#f3f5f9;color:#5b6472;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;}
+  .sheet-x .svic{width:16px;height:16px;}
+  .sheet-body{padding:6px 18px 20px;overflow-y:auto;}
+  .flabel{font-size:11px;color:var(--muted);margin:14px 2px 7px;}
+  .flabel:first-child{margin-top:4px;}
+  .fsel{width:100%;border:1px solid var(--line);background:#fff;border-radius:13px;padding:12px 13px;font-size:13.5px;color:var(--ink);font-family:inherit;outline:none;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239aa3b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6l4 4l4 -4'/></svg>");background-repeat:no-repeat;background-position:right 13px center;}
+  /* mini calendar */
+  .cal{border:1px solid var(--line);background:#fff;border-radius:16px;padding:14px;}
+  .cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .cal-h .t{font-size:13.5px;font-weight:600;}
+  .cal-h button{width:28px;height:28px;border-radius:9px;background:#f3f5f9;color:#5b6472;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;}
+  .cal-h button .svic{width:15px;height:15px;}
+  .cal-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:4px;}
+  .cal-wd span{text-align:center;font-size:10px;color:var(--muted);}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
+  .cal-grid .day{text-align:center;font-size:12px;color:var(--ink);padding:6px 0;cursor:pointer;border-radius:8px;}
+  .cal-grid .day.mut{color:#d3d8e0;pointer-events:none;}
+  .cal-grid .day .in{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;}
+  .cal-grid .day.sel .in{background:var(--blue);color:#fff;font-weight:600;}
+  .cal-grid .day .dot{width:4px;height:4px;border-radius:50%;background:var(--blue);margin:1px auto 0;}
+  .cal-grid .day.sel .dot{background:#fff;}
+  /* time dropdown */
+  .timefield{border:1px solid var(--line);background:#fff;border-radius:13px;padding:12px 13px;display:flex;align-items:center;gap:10px;cursor:pointer;}
+  .timefield.open{border-color:var(--blue);}
+  .timefield .svic{width:18px;height:18px;color:var(--blue);}
+  .timefield .val{flex:1;font-size:13.5px;color:var(--ink);}
+  .timefield .cd{width:16px;height:16px;color:#c2c9d4;transition:transform .2s ease;}
+  .timefield.open .cd{transform:rotate(180deg);}
+  .timedd{border:1px solid var(--line);border-radius:13px;margin-top:8px;max-height:0;overflow:hidden;transition:max-height .22s ease;}
+  .timedd.open{max-height:190px;overflow-y:auto;}
+  .to{padding:11px 14px;font-size:13.5px;color:var(--ink);cursor:pointer;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
+  .to:last-child{border-bottom:none;}
+  .to.sel{background:#eaf1fd;color:var(--blue);font-weight:600;}
+  .to .svic{width:16px;height:16px;opacity:0;}
+  .to.sel .svic{opacity:1;}
+  /* duration chips */
+  .durs{display:flex;gap:8px;}
+  .dur{flex:1;text-align:center;border:1px solid var(--line);background:#fff;color:#5b6472;border-radius:12px;padding:10px 0;font-size:12.5px;cursor:pointer;transition:all .15s ease;}
+  .dur.on{border-color:var(--blue);background:#eaf1fd;color:var(--blue);font-weight:500;}
+  .sheet-save{width:100%;border:none;background:var(--blue);color:#fff;border-radius:15px;padding:15px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;margin-top:20px;transition:transform .12s ease;}
+  .sheet-save:active{transform:scale(.98);}
+</style>
+</head>
+<body>
+  <!-- SVG sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a8 8 0 0 1 11.314 0"/><path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><path d="M6 7h11a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1 -.5 .5a.5 .5 0 0 0 -.5 .5v.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2"/><path d="M7 10l0 4"/><path d="M10 10l0 4"/><path d="M13 10l0 4"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6l6 -6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5l0 14"/><path d="M5 12l14 0"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5l10 -10"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></symbol>
+    <symbol id="i-tooth" viewBox="0 0 24 24"><path d="M12 5.5c-1.5 -1.6 -3.5 -2.1 -5.5 -1.3c-2.1 .9 -3 3.2 -2.4 5.4c.3 1.1 .6 2.2 .9 3.3c.4 1.6 .7 3.6 1.3 5.2c.3 .8 .8 1.4 1.7 1.4c1 0 1.3 -.8 1.5 -1.8c.2 -1 .4 -2.4 1 -2.4c.6 0 .8 1.4 1 2.4c.2 1 .5 1.8 1.5 1.8c.9 0 1.4 -.6 1.7 -1.4c.6 -1.6 .9 -3.6 1.3 -5.2c.3 -1.1 .6 -2.2 .9 -3.3c.6 -2.2 -.3 -4.5 -2.4 -5.4c-2 -.8 -4 -.3 -5.5 1.3z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><path d="M12 9m-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0"/><path d="M12 15l3.4 5.89l1.598 -3.233l3.598 .232l-3.4 -5.889"/><path d="M6.802 12l-3.4 5.89l3.598 -.233l1.598 3.232l3.4 -5.889"/></symbol>
+    <symbol id="i-arrows-h" viewBox="0 0 24 24"><path d="M7 8l-4 4l4 4"/><path d="M17 8l4 4l-4 4"/><path d="M3 12l18 0"/></symbol>
+  </svg>
+
+  <main class="app">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span><svg class="svic"><use href="#i-wifi"></use></svg>&nbsp;<svg class="svic"><use href="#i-battery"></use></svg></span>
+    </div>
+
+    <header class="header">
+      <button class="back" aria-label="Назад" onclick="history.back()"><svg class="svic"><use href="#i-chevron-left"></use></svg></button>
+      <div class="title">Расписание</div>
+    </header>
+
+    <section class="content">
+      <div class="seg">
+        <button class="on" data-view="day">День</button>
+        <button data-view="week">Неделя</button>
+      </div>
+
+      <!-- ===== DAY ===== -->
+      <div class="view show" id="dayView">
+        <div class="strip">
+          <div class="d on"><span>Вт</span><b>8</b><div class="pipe"></div></div>
+          <div class="d"><span>Ср</span><b>9</b><div class="pipe"></div></div>
+          <div class="d"><span>Чт</span><b>10</b><div class="pipe hidden"></div></div>
+          <div class="d"><span>Пт</span><b>11</b><div class="pipe"></div></div>
+          <div class="d"><span>Сб</span><b>12</b><div class="pipe hidden"></div></div>
+          <div class="d"><span>Вс</span><b>13</b><div class="pipe hidden"></div></div>
+          <div class="d"><span>Пн</span><b>14</b><div class="pipe"></div></div>
+        </div>
+
+        <div class="grp">Вторник, 8 июля</div>
+
+        <div class="appt">
+          <div class="bar"></div>
+          <div class="tcol"><b>14:30</b><span>60 мин</span></div>
+          <div class="body">
+            <button class="del" aria-label="Удалить"><svg class="svic"><use href="#i-x"></use></svg></button>
+            <div class="nm">Лечение кариеса</div>
+            <div class="pt">Пациент №1842</div>
+            <span class="pill"><svg class="svic"><use href="#i-award"></use></svg> из заявки · 6 500 ₽</span>
+          </div>
+        </div>
+
+        <div class="appt">
+          <div class="bar man"></div>
+          <div class="tcol"><b>16:00</b><span>45 мин</span></div>
+          <div class="body">
+            <button class="del" aria-label="Удалить"><svg class="svic"><use href="#i-x"></use></svg></button>
+            <div class="nm">Профессиональная гигиена</div>
+            <div class="pt">Пациент №1903</div>
+            <span class="pill man">добавлено вручную</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== WEEK ===== -->
+      <div class="view" id="weekView">
+        <div class="hint">Нажмите на свободный слот, чтобы создать запись на это время.</div>
+        <div class="ghead">
+          <div></div>
+          <div class="dh"><span>Вт</span><b>8</b></div>
+          <div class="dh on"><span>Ср</span><b>9</b></div>
+          <div class="dh"><span>Чт</span><b>10</b></div>
+          <div class="dh"><span>Пт</span><b>11</b></div>
+          <div class="dh"><span>Сб</span><b>12</b></div>
+          <div class="dh"><span>Вс</span><b>13</b></div>
+          <div class="dh"><span>Пн</span><b>14</b></div>
+        </div>
+        <div class="gbody">
+          <div class="axis">
+            <div class="t" style="top:0">09:00</div>
+            <div class="t" style="top:39px">10:00</div>
+            <div class="t" style="top:78px">11:00</div>
+            <div class="t" style="top:117px">12:00</div>
+            <div class="t" style="top:156px">13:00</div>
+            <div class="t" style="top:195px">14:00</div>
+            <div class="t" style="top:234px">15:00</div>
+            <div class="t" style="top:273px">16:00</div>
+            <div class="t" style="top:312px">17:00</div>
+          </div>
+          <div class="daycol" data-day="Вт, 8 июля">
+            <div class="ev" style="top:214px;height:39px"><b>14:30</b>Кариес</div>
+            <div class="ev soft" style="top:273px;height:29px"><b>16:00</b>Гигиена</div>
+          </div>
+          <div class="daycol" data-day="Ср, 9 июля">
+            <div class="ev" style="top:49px;height:19px"><b>10:15</b>Осмотр</div>
+          </div>
+          <div class="daycol" data-day="Чт, 10 июля">
+            <div class="ev soft" style="top:107px;height:58px"><b>11:45</b>Имплант</div>
+          </div>
+          <div class="daycol" data-day="Пт, 11 июля"></div>
+          <div class="daycol" data-day="Сб, 12 июля"></div>
+          <div class="daycol" data-day="Вс, 13 июля"></div>
+          <div class="daycol" data-day="Пн, 14 июля">
+            <div class="ev" style="top:156px;height:39px"><b>13:00</b>Пломба</div>
+          </div>
+
+          <!-- quick-add popover -->
+          <div class="qpop" id="qpop">
+            <div class="qt">Новая запись</div>
+            <div class="qs" id="qpopWhen">Ср, 9 июля · 11:00–12:00</div>
+            <div class="qf"><svg class="svic b"><use href="#i-tooth"></use></svg> <span>Выбрать услугу</span></div>
+            <div class="qf"><svg class="svic"><use href="#i-user"></use></svg> <span>Пациент</span></div>
+            <div class="qrow">
+              <button class="qcancel" id="qCancel">Отмена</button>
+              <button class="qnext" id="qNext">Далее <svg class="svic"><use href="#i-chevron-right"></use></svg></button>
+            </div>
+          </div>
+        </div>
+        <div class="weeknote"><svg class="svic"><use href="#i-arrows-h"></use></svg> листается по дням и часам</div>
+      </div>
+    </section>
+
+    <div class="addwrap">
+      <button id="addBtn"><svg class="svic"><use href="#i-plus"></use></svg> Добавить запись</button>
+    </div>
+
+    <!-- ===== ADD SHEET ===== -->
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="sheet">
+      <div class="handle"></div>
+      <div class="sheet-h">
+        <span>Новая запись</span>
+        <button class="sheet-x" id="sheetX" aria-label="Закрыть"><svg class="svic"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="sheet-body">
+        <div class="flabel">Услуга</div>
+        <select class="fsel">
+          <option>Лечение кариеса</option>
+          <option>Профессиональная гигиена</option>
+          <option>Консультация</option>
+          <option>Имплантация</option>
+          <option>Удаление</option>
+        </select>
+
+        <div class="flabel">Пациент</div>
+        <select class="fsel">
+          <option>Пациент №1842</option>
+          <option>Пациент №1903</option>
+          <option>Пациент №1876</option>
+          <option>Новый пациент…</option>
+        </select>
+
+        <div class="flabel">Дата</div>
+        <div class="cal">
+          <div class="cal-h">
+            <button aria-label="Предыдущий месяц"><svg class="svic"><use href="#i-chevron-left"></use></svg></button>
+            <div class="t">Июль 2025</div>
+            <button aria-label="Следующий месяц"><svg class="svic"><use href="#i-chevron-right"></use></svg></button>
+          </div>
+          <div class="cal-wd"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+
+        <div class="flabel">Время начала</div>
+        <div class="timefield" id="timeField">
+          <svg class="svic"><use href="#i-clock"></use></svg>
+          <span class="val" id="timeVal">14:30</span>
+          <svg class="svic cd"><use href="#i-chevron-down"></use></svg>
+        </div>
+        <div class="timedd" id="timeDD"></div>
+
+        <div class="flabel">Длительность</div>
+        <div class="durs" id="durs">
+          <div class="dur">30 мин</div>
+          <div class="dur">45 мин</div>
+          <div class="dur on">60 мин</div>
+          <div class="dur">90 мин</div>
+        </div>
+
+        <button class="sheet-save" id="sheetSave">Сохранить запись</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ===== tab toggle День / Неделя =====
+    const segBtns = document.querySelectorAll('.seg button');
+    const dayView = document.getElementById('dayView');
+    const weekView = document.getElementById('weekView');
+    segBtns.forEach(b => b.addEventListener('click', () => {
+      segBtns.forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      const week = b.dataset.view === 'week';
+      weekView.classList.toggle('show', week);
+      dayView.classList.toggle('show', !week);
+    }));
+    // date strip
+    document.querySelectorAll('.strip .d').forEach(d =>
+      d.addEventListener('click', () => {
+        document.querySelectorAll('.strip .d').forEach(x => x.classList.remove('on'));
+        d.classList.add('on');
+      }));
+    // delete appointment
+    document.querySelectorAll('.appt .del').forEach(btn =>
+      btn.addEventListener('click', () => btn.closest('.appt').remove()));
+
+    // ===== build mini calendar (July 2025) =====
+    const calGrid = document.getElementById('calGrid');
+    const busy = {8:1,11:1,13:1};
+    let selDay = 9;
+    function buildCal(){
+      calGrid.innerHTML = '';
+      // July 2025: 1st is Tuesday -> one leading muted day (Mon 30)
+      const lead = 1, total = 31;
+      for(let i=0;i<lead;i++){
+        const c = document.createElement('div'); c.className='day mut'; c.innerHTML='<span class="in">30</span>'; calGrid.appendChild(c);
+      }
+      for(let d=1;d<=total;d++){
+        const c = document.createElement('div'); c.className='day'+(d===selDay?' sel':''); c.dataset.d=d;
+        c.innerHTML = '<span class="in">'+d+'</span>'+(busy[d]?'<span class="dot"></span>':'');
+        c.addEventListener('click', () => { selDay=d; buildCal(); });
+        calGrid.appendChild(c);
+      }
+    }
+    buildCal();
+
+    // ===== build time dropdown =====
+    const timeField = document.getElementById('timeField');
+    const timeDD = document.getElementById('timeDD');
+    const timeVal = document.getElementById('timeVal');
+    function buildTimes(){
+      timeDD.innerHTML = '';
+      for(let h=9;h<=18;h++){
+        for(let m of [0,30]){
+          const t = String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+          const o = document.createElement('div');
+          o.className = 'to'+(t===timeVal.textContent?' sel':'');
+          o.innerHTML = t+'<svg class="svic"><use href="#i-check"></use></svg>';
+          o.addEventListener('click', () => {
+            timeVal.textContent = t;
+            timeField.classList.remove('open'); timeDD.classList.remove('open');
+            buildTimes();
+          });
+          timeDD.appendChild(o);
+        }
+      }
+    }
+    buildTimes();
+    timeField.addEventListener('click', () => {
+      const open = timeField.classList.toggle('open');
+      timeDD.classList.toggle('open', open);
+      if(open){ const s=timeDD.querySelector('.to.sel'); if(s) timeDD.scrollTop = s.offsetTop - 60; }
+    });
+
+    // ===== duration chips =====
+    document.querySelectorAll('#durs .dur').forEach(d =>
+      d.addEventListener('click', () => {
+        document.querySelectorAll('#durs .dur').forEach(x => x.classList.remove('on'));
+        d.classList.add('on');
+      }));
+
+    // ===== sheet open/close =====
+    const scrim = document.getElementById('scrim');
+    const sheet = document.getElementById('sheet');
+    function openSheet(){ sheet.classList.add('show'); scrim.classList.add('show'); }
+    function closeSheet(){ sheet.classList.remove('show'); scrim.classList.remove('show'); timeField.classList.remove('open'); timeDD.classList.remove('open'); }
+    document.getElementById('addBtn').addEventListener('click', () => openSheet());
+    document.getElementById('sheetX').addEventListener('click', closeSheet);
+    document.getElementById('sheetSave').addEventListener('click', closeSheet);
+    scrim.addEventListener('click', closeSheet);
+
+    // ===== grid tap-to-add =====
+    const qpop = document.getElementById('qpop');
+    const qpopWhen = document.getElementById('qpopWhen');
+    let draftEl = null;
+    const HOUR = 39, START = 9;
+    function fmt(h,m){ return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); }
+
+    document.querySelectorAll('.daycol').forEach(col => {
+      col.addEventListener('click', e => {
+        if(e.target.closest('.ev')) return; // не по существующей записи
+        const rect = col.getBoundingClientRect();
+        let y = e.clientY - rect.top;
+        // snap to 30 мин
+        let slot = Math.round(y / (HOUR/2));
+        let top = slot * (HOUR/2);
+        if(top > 351 - HOUR) top = 351 - HOUR;
+        if(top < 0) top = 0;
+        let mins = START*60 + Math.round(top / HOUR * 60);
+        const h = Math.floor(mins/60), m = mins%60;
+        const h2 = Math.floor((mins+60)/60), m2 = (mins+60)%60;
+
+        if(draftEl) draftEl.remove();
+        draftEl = document.createElement('div');
+        draftEl.className = 'ev draft';
+        draftEl.style.top = top+'px';
+        draftEl.style.height = HOUR+'px';
+        draftEl.innerHTML = '<svg class="svic"><use href="#i-plus"></use></svg><b>'+fmt(h,m)+'</b>';
+        col.appendChild(draftEl);
+
+        qpopWhen.textContent = col.dataset.day+' · '+fmt(h,m)+'–'+fmt(h2,m2);
+        // set sheet defaults from tap
+        timeVal.textContent = fmt(h,m); buildTimes();
+        const dnum = parseInt((col.dataset.day.match(/\d+/)||[9])[0],10); selDay = dnum; buildCal();
+        qpop.classList.add('show');
+      });
+    });
+    function clearDraft(){ if(draftEl){ draftEl.remove(); draftEl=null; } qpop.classList.remove('show'); }
+    document.getElementById('qCancel').addEventListener('click', clearDraft);
+    document.getElementById('qNext').addEventListener('click', () => { qpop.classList.remove('show'); openSheet(); });
+  </script>
+</body>
+</html>

@@ -12,3 +12,15 @@ export const fonts = {
 } as const;
 
 export type FontFamilyKey = keyof typeof fonts;
+
+/**
+ * Семейства шрифта Inter — используются в новом оформлении (папка «фронт»):
+ * стартовый экран, вход/регистрация и главная пациента.
+ */
+export const interFonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+} as const;
+
+export type InterFontKey = keyof typeof interFonts;

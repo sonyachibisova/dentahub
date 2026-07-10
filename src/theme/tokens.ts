@@ -44,8 +44,8 @@ export const tokens = {
     textInverse: '#FFFFFF',
 
     // Поверхности
-    background: '#EAF1FB',
-    surface: '#F1F5FB',
+    background: '#FFFFFF',
+    surface: '#F4F5F7',
     border: '#E2E8F0',
 
     // Статусы

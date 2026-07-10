@@ -55,7 +55,7 @@ export default function HealthScreen() {
                 <Text style={styles.reminderTitle}>{r.text}</Text>
                 <Text style={styles.reminderSub}>{r.due}</Text>
               </View>
-              <Pressable onPress={() => router.push('/map')} hitSlop={8}>
+              <Pressable onPress={() => router.push('/clinics')} hitSlop={8}>
                 <Text style={styles.reminderCta}>Записаться</Text>
               </Pressable>
             </View>

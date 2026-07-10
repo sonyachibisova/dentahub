@@ -30,6 +30,7 @@ export default function TendersFeed() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.filtersScroll}
         contentContainerStyle={styles.filters}
       >
         {FILTERS.map((f) => (
@@ -43,7 +44,11 @@ export default function TendersFeed() {
         ))}
       </ScrollView>
 
-      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.listScroll}
+        contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
+      >
         {lots.map((l) => (
           <Pressable
             key={l.id}
@@ -108,8 +113,10 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   pressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
 
+  filtersScroll: { flexGrow: 0, flexShrink: 0 },
   filters: { gap: 8, paddingHorizontal: 20, paddingBottom: 12, alignItems: 'flex-start' },
 
+  listScroll: { flex: 1 },
   list: { paddingHorizontal: 20, paddingBottom: 32, gap: 12 },
   card: {
     borderRadius: 28,

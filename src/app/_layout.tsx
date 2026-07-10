@@ -1,6 +1,11 @@
 import '@/global.css';
 
 import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+} from '@expo-google-fonts/inter';
+import {
   Nunito_400Regular,
   Nunito_500Medium,
   Nunito_600SemiBold,
@@ -26,6 +31,9 @@ export default function RootLayout() {
     Nunito_600SemiBold,
     Nunito_700Bold,
     Nunito_800ExtraBold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
   });
 
   useEffect(() => {

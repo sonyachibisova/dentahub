@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMILES — вход</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#1d64e8;
+    --ink:#111827;
+    --muted:#9aa3b2;
+    --line:#eef1f6;
+    --page:#eef1f6;
+    --card:#fbfcfe;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    background:var(--page);
+    color:var(--ink);
+    display:flex;justify-content:center;
+    min-height:100vh;
+  }
+  .app{
+    width:100%;max-width:420px;
+    background:var(--card);
+    min-height:100vh;
+    display:flex;flex-direction:column;
+    position:relative;
+  }
+  .svic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:1em;height:1em;display:inline-block;vertical-align:-.15em;flex-shrink:0;}
+  /* status bar */
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;color:var(--muted);
+    padding:16px 22px 0;
+  }
+  .statusbar .svic{width:15px;height:15px;vertical-align:-2px;}
+  /* top nav */
+  .topnav{display:flex;align-items:center;gap:12px;padding:16px 20px 4px;}
+  .back{
+    width:40px;height:40px;border-radius:12px;
+    background:#f3f5f9;color:#5b6472;border:none;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-size:19px;
+    text-decoration:none;transition:background .15s ease;
+  }
+  .back:hover{background:#e9edf4;}
+  .role-pill{
+    display:inline-flex;align-items:center;gap:6px;
+    background:#eaf1fd;color:var(--blue);
+    padding:7px 14px;border-radius:20px;font-size:12.5px;font-weight:500;
+  }
+  .role-pill .svic{width:15px;height:15px;}
+  .content{padding:12px 22px 0;flex:1;display:flex;flex-direction:column;}
+  .brand{font-size:12px;color:var(--muted);margin-bottom:6px;}
+  .title{font-size:24px;font-weight:600;line-height:1.15;letter-spacing:-.01em;}
+  .subtitle{font-size:13px;color:var(--muted);margin-top:7px;}
+  /* segmented toggle */
+  .seg{display:flex;background:#eef1f6;border-radius:16px;padding:4px;margin-top:22px;}
+  .seg button{
+    flex:1;border:none;background:transparent;cursor:pointer;font-family:inherit;
+    padding:10px;border-radius:12px;font-size:13.5px;font-weight:500;color:#5b6472;
+    transition:background .15s ease,color .15s ease,box-shadow .15s ease;
+  }
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(17,24,39,.06);}
+  /* form */
+  .form{margin-top:20px;display:flex;flex-direction:column;gap:14px;}
+  .field{position:relative;}
+  .field.name-field{display:none;}
+  .field.name-field.show{display:block;}
+  .field label{display:block;font-size:12px;color:#5b6472;font-weight:500;margin:0 0 7px 3px;}
+  .input-wrap{position:relative;font-size:18px;}
+  .input-wrap>.svic{
+    position:absolute;left:15px;top:50%;transform:translateY(-50%);
+    color:var(--muted);pointer-events:none;
+  }
+  .field input{
+    width:100%;border:1px solid var(--line);background:#fff;border-radius:15px;
+    padding:14px 15px 14px 44px;font-size:14px;font-family:inherit;color:var(--ink);
+    transition:border-color .15s ease,box-shadow .15s ease;
+  }
+  .field input::placeholder{color:#b6bdca;}
+  .field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,100,232,.12);}
+  .eye{
+    position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    width:34px;height:34px;border:none;background:transparent;cursor:pointer;
+    color:var(--muted);font-size:18px;display:flex;align-items:center;justify-content:center;
+  }
+  .forgot{text-align:right;font-size:12px;color:var(--blue);margin-top:2px;cursor:pointer;}
+  .submit{
+    margin-top:8px;border:none;background:var(--blue);color:#fff;
+    padding:15px;border-radius:16px;font-size:15px;font-weight:600;font-family:inherit;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+    box-shadow:0 12px 24px rgba(29,100,232,.22);transition:transform .15s ease;
+  }
+  .submit .svic{width:17px;height:17px;}
+  .submit:active{transform:scale(.98);}
+  .swap-line{text-align:center;font-size:13px;color:var(--muted);margin-top:18px;}
+  .swap-line span{color:var(--blue);font-weight:500;cursor:pointer;}
+  .foot{
+    text-align:center;font-size:11px;color:var(--muted);
+    padding:20px 24px calc(20px + env(safe-area-inset-bottom));margin-top:auto;
+  }
+</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 18l.01 0"/><path d="M9.172 15.172a4 4 0 0 1 5.656 0"/><path d="M6.343 12.343a8 8 0 0 1 11.314 0"/><path d="M3.515 9.515c4.686 -4.687 12.284 -4.687 17 0"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><path d="M6 7h11a2 2 0 0 1 2 2v.5a.5 .5 0 0 0 .5 .5a.5 .5 0 0 1 .5 .5v3a.5 .5 0 0 1 -.5 .5a.5 .5 0 0 0 -.5 .5v.5a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2"/><path d="M7 10l0 4"/><path d="M10 10l0 4"/><path d="M13 10l0 4"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></symbol>
+    <symbol id="i-user-heart" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h1.5"/><path d="M18 22l3.35 -3.284a2.143 2.143 0 0 0 .005 -3.071a2.242 2.242 0 0 0 -3.129 -.006l-.224 .22l-.223 -.22a2.242 2.242 0 0 0 -3.128 -.007a2.143 2.143 0 0 0 -.006 3.071l3.355 3.297z"/></symbol>
+    <symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M6 4h-1a1 1 0 0 0 -1 1v3.5a5.5 5.5 0 0 0 11 0v-3.5a1 1 0 0 0 -1 -1h-1"/><path d="M8 15a6 6 0 1 0 12 0v-3"/><path d="M20 9m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/></symbol>
+    <symbol id="i-at" viewBox="0 0 24 24"><path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0v-1.5a9 9 0 1 0 -5.5 8.28"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.585 10.587a2 2 0 0 0 2.829 2.828"/><path d="M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87"/><path d="M3 3l18 18"/></symbol>
+  </svg>
+
+  <main class="app">
+    <div class="statusbar">
+      <span>9:41</span>
+      <span><svg class="svic"><use href="#i-wifi"></use></svg>&nbsp;<svg class="svic"><use href="#i-battery"></use></svg></span>
+    </div>
+
+    <div class="topnav">
+      <a class="back" href="smiles-start.html" aria-label="Назад"><svg class="svic"><use href="#i-arrow-left"></use></svg></a>
+      <span class="role-pill" id="rolePill"><svg class="svic"><use href="#i-user-heart"></use></svg> Пациент</span>
+    </div>
+
+    <section class="content">
+      <div class="brand">SMILES</div>
+      <div class="title" id="title">С возвращением</div>
+      <div class="subtitle" id="subtitle">Войдите в свой профиль</div>
+
+      <div class="seg">
+        <button id="tabLogin" class="on" onclick="setMode('login')">Вход</button>
+        <button id="tabReg" onclick="setMode('reg')">Регистрация</button>
+      </div>
+
+      <form class="form" onsubmit="return submitForm(event)">
+        <div class="field name-field" id="nameField">
+          <label>Имя</label>
+          <div class="input-wrap">
+            <svg class="svic"><use href="#i-user"></use></svg>
+            <input type="text" id="name" placeholder="Как вас зовут">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Логин</label>
+          <div class="input-wrap">
+            <svg class="svic"><use href="#i-at"></use></svg>
+            <input type="text" id="login" placeholder="Логин или e-mail" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Пароль</label>
+          <div class="input-wrap">
+            <svg class="svic"><use href="#i-lock"></use></svg>
+            <input type="password" id="password" placeholder="Введите пароль" required>
+            <button type="button" class="eye" onclick="togglePass(this)" aria-label="Показать пароль"><svg class="svic" style="width:19px;height:19px"><use href="#i-eye"></use></svg></button>
+          </div>
+        </div>
+
+        <div class="forgot" id="forgot">Забыли пароль?</div>
+
+        <button type="submit" class="submit" id="submitBtn">Войти <svg class="svic"><use href="#i-arrow-right"></use></svg></button>
+      </form>
+
+      <div class="swap-line" id="swapLine">
+        Нет аккаунта? <span onclick="setMode('reg')">Зарегистрироваться</span>
+      </div>
+
+      <div class="foot">Продолжая, вы принимаете условия использования SMILES</div>
+    </section>
+  </main>
+
+<script>
+  var role = new URLSearchParams(location.search).get('role') || 'patient';
+  var mode = 'login';
+  var ICON_R = '<svg class="svic"><use href="#i-arrow-right"></use></svg>';
+
+  function applyRole(){
+    var pill = document.getElementById('rolePill');
+    if(role === 'doctor'){
+      pill.innerHTML = '<svg class="svic"><use href="#i-stethoscope"></use></svg> Врач';
+    } else {
+      pill.innerHTML = '<svg class="svic"><use href="#i-user-heart"></use></svg> Пациент';
+    }
+  }
+
+  function setMode(m){
+    mode = m;
+    var isReg = m === 'reg';
+    document.getElementById('tabLogin').classList.toggle('on', !isReg);
+    document.getElementById('tabReg').classList.toggle('on', isReg);
+    document.getElementById('nameField').classList.toggle('show', isReg);
+    document.getElementById('name').required = isReg;
+    document.getElementById('title').textContent = isReg ? 'Создать профиль' : 'С возвращением';
+    document.getElementById('subtitle').textContent = isReg
+      ? (role === 'doctor' ? 'Регистрация врача' : 'Зарегистрируйтесь как пациент')
+      : 'Войдите в свой профиль';
+    document.getElementById('submitBtn').innerHTML = isReg
+      ? 'Зарегистрироваться ' + ICON_R
+      : 'Войти ' + ICON_R;
+    document.getElementById('forgot').style.display = isReg ? 'none' : 'block';
+    document.getElementById('swapLine').innerHTML = isReg
+      ? 'Уже есть аккаунт? <span onclick="setMode(\'login\')">Войти</span>'
+      : 'Нет аккаунта? <span onclick="setMode(\'reg\')">Зарегистрироваться</span>';
+  }
+
+  function togglePass(btn){
+    var inp = document.getElementById('password');
+    var use = btn.querySelector('use');
+    if(inp.type === 'password'){ inp.type = 'text'; use.setAttribute('href','#i-eye-off'); }
+    else { inp.type = 'password'; use.setAttribute('href','#i-eye'); }
+  }
+
+  function submitForm(e){
+    e.preventDefault();
+    window.location.href = 'smiles-home.html';
+    return false;
+  }
+
+  applyRole();
+</script>
+</body>
+</html>

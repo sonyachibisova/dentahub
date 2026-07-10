@@ -79,7 +79,7 @@ export default function PatientHome() {
             предложат план и цену.
           </Text>
           <Pressable
-            onPress={() => router.push('/request/problem')}
+            onPress={() => router.push('/analysis')}
             style={({ pressed }) => [styles.heroBtn, pressed && styles.pressed]}
           >
             <Text style={styles.heroBtnText}>Создать заявку</Text>
@@ -138,7 +138,7 @@ export default function PatientHome() {
             icon={<MapIcon size={20} color={tokens.color.info} />}
             title="Клиники рядом на карте"
             subtitle="Фильтр по расстоянию, загруженность, маршрут"
-            onPress={() => router.push('/map')}
+            onPress={() => router.push('/clinics')}
           />
         </View>
 
